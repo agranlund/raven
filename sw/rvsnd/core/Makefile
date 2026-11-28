@@ -10,6 +10,8 @@ OBJS = 	sys.o \
 		pubapi.o \
 		midi.o \
 		mixer.o \
+		pcm.o \
+		pcmasm.o \
 		sndxbios.o \
 		#
 		

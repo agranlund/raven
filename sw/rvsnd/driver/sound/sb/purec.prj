@@ -7,9 +7,10 @@ sb.rvs
 .L[-V -S=0]
 =
 ..\..\driver.s
-..\..\driverlm.s
 main.c
+sbasm.s
 blaster.c
+timera.c
 wss.c
 ess.c
 opl3sa.c

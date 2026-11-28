@@ -37,6 +37,8 @@
 extern rvsnd_driver_api_t*  rvsnd;      /* driver.s */
 extern ini_t*               rvini;      /* driver.s */
 
+extern uint16_t setsr(uint16_t sr);     /* driver.s */
+
 #if DEBUG
 #define dprintf(x)          rvsnd->dprintf x
 #else

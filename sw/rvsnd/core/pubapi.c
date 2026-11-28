@@ -21,6 +21,7 @@
 #include "driver.h"
 #include "midi.h"
 #include "mixer.h"
+#include "pcm.h"
 #include <malloc.h>
 #include <string.h>
 #include <stdio.h>
@@ -66,7 +67,6 @@ int32_t _RVSND_API pubapi_GetDeviceInfo(rvsnd_devinfo_t* out, uint32_t type, uin
     rvdev_t* dev = GetDeviceByTypeAndIndex(type, idx);
     if (dev) {
         out->name = dev->names[0];
-        out->version = dev->version;
         out->id = (uint16_t)(((dev->type & 0xff) << 8) | (idx & 0xff));
         out->flags = 0;
 
@@ -78,6 +78,13 @@ int32_t _RVSND_API pubapi_GetDeviceInfo(rvsnd_devinfo_t* out, uint32_t type, uin
                 break;
             case RVDEV_MIDI_OUT:
                 if (dev == rvdev_base(midi_GetTxDevice())) {
+                    out->flags |= RVSND_DEVFLAG_ACTIVE;
+                }
+                break;
+            case RVDEV_PCM_IN:
+                break;
+            case RVDEV_PCM_OUT:
+                if (dev == rvdev_base(pcm_GetTxDevice())) {
                     out->flags |= RVSND_DEVFLAG_ACTIVE;
                 }
                 break;
@@ -100,9 +107,10 @@ void _RVSND_API pubapi_SetDefaultDevice(uint32_t type, uint32_t idx) {
             case RVDEV_MIDI_OUT: {
                 midi_SetTxDevice(rvdev_cast(rvdev_miditx_t, dev));
             } break;
-            case RVDEV_AUDIO_IN: {
+            case RVDEV_PCM_IN: {
             } break;
-            case RVDEV_AUDIO_OUT: {
+            case RVDEV_PCM_OUT: {
+                pcm_SetTxDevice(rvdev_cast(rvdev_pcmtx_t, dev));
             } break;
         }
     }

@@ -35,15 +35,14 @@
 #define RVSND_DEVTYPE_MIXER         2
 #define RVSND_DEVTYPE_MIDI_OUT      3
 #define RVSND_DEVTYPE_MIDI_IN       4
-#define RVSND_DEVTYPE_AUDIO_OUT     5
-#define RVSND_DEVTYPE_AUDIO_IN      6
+#define RVSND_DEVTYPE_PCM_OUT       5
+#define RVSND_DEVTYPE_PCM_IN        6
 
 #define RVSND_DEVFLAG_ACTIVE        (1<<0)
 
 /* device info */
 typedef struct {
     const char* name;
-    uint32_t    version;
     uint16_t    id;
     uint16_t    flags;
 } rvsnd_devinfo_t;

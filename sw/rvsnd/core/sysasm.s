@@ -57,6 +57,18 @@
     .xref xb_buffptr
     .xref xb_rvsnd
 
+    .export xb_timera_block
+    .export xb_timera_enab
+    .export xb_timera_ctrl
+    .export xb_timera_data
+    .export xb_timera_func
+
+    .export xb_trigger_timera_shadow
+    .export xb_trigger_timera
+    .export xb_timera_count
+    .export xb_trigger_mfp7
+    .export xb_call_gsxb
+
     .export sys_ei
     .export sys_di
     .export sys_getpid
@@ -319,19 +331,65 @@ new_xbios:
 	beq.b	.1
     lea     8(sp),a0        ; assume longframes
 .1: move.w  (a0)+,d0
-    cmp.w   #12,d0          ; midiws
+
+    cmp.w   #12,d0
     beq.s   xb_midiws
+    cmp.w   #26,d0
+    beq.l   xb_jdisint
+    cmp.w   #27,d0
+    beq.l   xb_jenabint
+    cmp.w   #31,d0
+    beq.l   xb_xbtimer
+
     sub.w   #128,d0         ; sound
-    bmi.b   .3
+    bmi.b   .2
     cmp.w   #16,d0
-    bge.b   .3
+    bge.b   .2
     or.w    #$2700,sr
     jsr     ([xbfunc_sound,d0*4])
     rte
-.3: jmp     ([old_xbios])
+.2: jmp     ([old_xbios])
 
 xbfunc_sound:
     ds.l 16 ; trap14, opcode 128-143
+
+
+xb_timera_block:    dc.w 0
+xb_timera_enab:     dc.b 0
+xb_timera_ctrl:     dc.b 0
+xb_timera_data:     dc.b 0
+xb_timera_count:    dc.b 0
+xb_timera_func:     dc.l 0
+
+xb_jdisint:
+    cmp.w   #13,(a0)
+    bne.b   .1
+    move.b  #$00,xb_timera_enab
+    tst.w   xb_timera_block
+    beq.b   .1
+    rte
+.1: jmp     ([old_xbios])
+
+xb_jenabint:
+    cmp.w   #13,(a0)
+    bne.b   .1
+    move.b  #$0f,xb_timera_enab
+    tst.w   xb_timera_block
+    beq.b   .1
+    rte
+.1: jmp     ([old_xbios])
+
+xb_xbtimer:
+    cmp.w   #0,(a0)
+    bne.b   .1
+    move.b  3(a0),xb_timera_ctrl
+    move.b  5(a0),xb_timera_data
+    move.l  6(a0),xb_timera_func
+    tst.w   xb_timera_block
+    beq.b   .1
+    rte
+.1: jmp     ([old_xbios])
+
 
 ;----------------------------------------------------------
 ; install xbios handler
@@ -386,3 +444,71 @@ sys_InstallBios:
     move.w  (sp)+,sr
     rts
 
+;----------------------------------------------------------
+; xbios sdma interrupt triggers
+;----------------------------------------------------------
+
+; void xb_trigger_timera_shadow(uint16_t flags)
+xb_trigger_timera_shadow:
+    move.b  xb_timera_enab,d0
+    and.b   xb_timera_ctrl,d0
+    cmp.b   #$08,d0                 ; event count mode?
+    bne.s   .2
+    tst.b   xb_timera_count
+    bne.s   .1
+    move.b  xb_timera_data,d0
+    move.b  d0,xb_timera_count
+.1: subq.b  #1,xb_timera_count
+    bne.s   .2
+    move.w  #$134,-(sp)
+    pea     .2(pc)
+    move.w  sr,-(sp)
+    move.l  xb_timera_func,-(sp)
+    rts
+.2: rts
+
+; void xb_trigger_timera(uint16_t flags)
+xb_trigger_timera:
+    move.b  $fffffa07.w,d0          ; IERA & IMRA, bit 5 = timer A
+    and.b   $fffffa13.w,d0
+    btst    #5,d0
+    beq.s   .2
+    tst.b   xb_timera_count
+    bne.s   .1
+    move.b  $fffffa1f.w,xb_timera_count
+.1: subq.b  #1,xb_timera_count
+    bne.s   .2
+    move.w  #$134,-(sp)
+    pea     .2(pc)
+    move.w  sr,-(sp)
+    move.l  $134.w,-(sp)
+    rts
+.2: rts
+
+; void xb_trigger_mfp7(uint16_t flags)
+xb_trigger_mfp7:
+    move.b  $fffffa07.w,d0          ; IERA & IMRA, bit 7 = mfp7
+    and.b   $fffffa13.w,d0
+    btst    #7,d0
+    beq.s   .1
+    move.w  #$13c,-(sp)
+    pea     .1(pc)
+    move.w  sr,-(sp)
+    move.l  $13c.w,-(sp)
+    rts
+.1: rts
+
+; void xb_call_gsxb(void* fn, uint32_t flags)
+; replacing _savptr area in case the callback func does xbios traps.
+xb_call_gsxb:
+    movem.l d0-d7/a0-a6,-(sp)
+    move.l  $4a2.w,-(sp)
+    move.l  #xb_gsxb_savearea_end,$4a2.w
+    jsr     (a0)
+    move.l  (sp)+,$4a2.w
+    movem.l (sp)+,d0-d7/a0-a6
+    rts
+
+xb_gsxb_savearea:
+    ds.b 192
+xb_gsxb_savearea_end:

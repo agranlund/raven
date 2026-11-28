@@ -42,8 +42,8 @@ const char* devtype_names[RVDEV_NUMTYPES] = {
     "mix       ",
     "midi_out  ",
     "midi_in   ",
-    "audio_out ",
-    "audio_in  "
+    "pcm_out   ",
+    "pcm_in    "
 };
 
 typedef struct {
@@ -112,7 +112,7 @@ void drvapi_memset(void* d, uint8_t c, uint32_t l) {
     memset(d, (int)c, (size_t)l);
 }
 
-void drvapi_memcpy(void* d, void* s, uint32_t l) {
+void drvapi_memcpy(void* d, const void* s, uint32_t l) {
     memcpy(d, s, (size_t)l);
 }
 
@@ -166,10 +166,10 @@ rvsnd_driver_api_t rvsnd_driver_api =
 
     /* system */
     sys_delayus,
-    sys_di,
-    sys_ei,
+
     /* debug */
     dprint,
+
     /* strings */
     drvapi_printf,
     drvapi_sprintf,
@@ -179,6 +179,7 @@ rvsnd_driver_api_t rvsnd_driver_api =
     drvapi_strstr,
     drvapi_strchr,
     drvapi_atoi,
+
     /* memory */
     drvapi_free,
     drvapi_malloc,
@@ -203,6 +204,30 @@ typedef struct {
     uint32_t res1;
     uint16_t res2;
 } prghdr_t;
+
+
+static bool driver_VerifyApiVersion(const uint8_t* buf, uint32_t len) {
+    const rvdriver_info_t* info;
+    uint32_t offs;
+    if (len < 6) {
+        return false;
+    }
+
+    /* magic: 'bra.s rvxdrv_start' */
+    if (*((const uint16_t*)buf) != 0x6010) {
+        return false;
+    }
+
+    /* followed by offset to driver info struct */
+    offs = *((const uint32_t*)(buf + 2));
+    if ((offs & 1) || (offs > len) || ((len - offs) < sizeof(rvdriver_info_t))) {
+        return false;
+    }
+
+    /* verify driver api version */
+    info = (const rvdriver_info_t*)(buf + offs);
+    return (info->drvapi_version == DRVAPI_VERSION);
+}
 
 static void* driver_Create(const char* fname) {
     prghdr_t hdr;
@@ -245,6 +270,11 @@ static void* driver_Create(const char* fname) {
     /* load text + data */
     Fseek(sizeof(prghdr_t), fp, 0);
     if (Fread(fp, prgsize - hdr.blen, prgmem) < 0) {
+        goto fail;
+    }
+
+    /* verify driver api version */
+    if (!driver_VerifyApiVersion((const uint8_t*)prgmem, hdr.tlen + hdr.dlen)) {
         goto fail;
     }
 
@@ -334,14 +364,19 @@ void driver_Init(void) {
     rvsnd_driver_api.isa = sys.isa;
     rvsnd_driver_api.c_cpu = sys.cookie_cpu;
     rvsnd_driver_api.c_mch = sys.cookie_mch;
+    rvsnd_driver_api.c_snd = sys.cookie_snd;
+    rvsnd_driver_api.c_mint = sys.cookie_mint;
+    rvsnd_driver_api.c_magx = sys.cookie_magx;
 }
 
 static rvdev_t** driver_GetDeviceEntry(uint32_t type, const char* name) {
     uint16_t i;
+    rvdev_t** lastdev = 0;
     for (i=0; i<devs.num; i++) {
         rvdev_t* dev = devs.devs[i];
         if (dev && (dev->type == type)) {
             const char** names = dev->names;
+            lastdev = &devs.devs[i];
             for (; *names; names++) {
                 if (stricmp(name, *names) == 0) {
                     return &devs.devs[i];
@@ -349,7 +384,10 @@ static rvdev_t** driver_GetDeviceEntry(uint32_t type, const char* name) {
             }
         }
     }
-    return 0;    
+    if (lastdev && (strcmp(name, "*") == 0)) {
+        return lastdev;
+    }
+    return 0;
 }
 
 bool driver_AddDevice(rvdev_t* dev) {

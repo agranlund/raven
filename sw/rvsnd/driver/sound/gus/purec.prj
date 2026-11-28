@@ -7,7 +7,9 @@ gus.rvs
 .L[-V -S=0]
 =
 ..\..\driver.s
-..\..\driverlm.s
 main.c
+pcm.c
 init.c
+mixer.c
+voice.c
 

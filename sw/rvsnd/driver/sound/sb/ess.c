@@ -21,8 +21,129 @@
 #include "isa/isa.h"
 #include "sb.h"
 
+/*
+ * config device ($800)
+ *
+ * Base+0h Read/write Configuration Register Address.
+ * Base+1h Read/write Configuration Register Data.
+ * Base+2h Read/write EEPROM Data register.
+ * Base+3h Read/write EEPROM Command register.
+ * Base+4h Read/write Reset EEPROM Address.
+ * Base+5h Read/write Status register.
+ * Base+6h Read-only Interrupt Status register.
+ * Base+7h Read/write Interrupt Mask register
+ *
+ */
+
+
+/* general control registers 0xAx, 0xBx */
+/* general command registers 0xCx */
+
+#define ESS_REG_RDBUF   0xA     /* input data from readbuffer for command/io */
+#define ESS_REG_WRBUF   0xC     /* write data for command/io */
+#define ESS_REG_STATUS  0xC     /* read: bit3: fifo half empty */
+#define ESS_REG_RDSTAT  0xE     /* bit7: data available, resets irq request */
+#define ESS_REG_PIO     0xF
+
+static volatile uint8_t* ess_base;
+static volatile uint8_t* ess_stat;
+static volatile uint8_t* ess_pio;
+
+static void ess_wrbuf_wait_ready(void) {
+    while(1) {
+        /* todo: detect timeout */
+        if ((ess_base[ESS_REG_WRBUF] & (1<<7)) == 0) {
+            break;
+        }
+    }
+}
+
+static void ess_rdbuf_wait_ready(void) {
+    while(1) {
+        /* todo: detect timeout */
+        if ((ess_base[ESS_REG_RDSTAT] & (1<<7)) != 0) {
+            break;
+        }
+    }
+}
+
+static void ess_extcmd(uint8_t data) {
+    ess_wrbuf_wait_ready();
+    ess_base[ESS_REG_WRBUF] = data;
+    ess_wrbuf_wait_ready();
+}
+
+static void ess_extreg_write(uint8_t reg, uint8_t data) {
+    ess_wrbuf_wait_ready();
+    ess_base[ESS_REG_WRBUF] = reg;
+    ess_wrbuf_wait_ready();
+    ess_base[ESS_REG_WRBUF] = data;
+    ess_wrbuf_wait_ready();
+}
+
+static uint8_t ess_extreg_read(uint8_t reg) {
+    ess_extreg_write(0xC0, reg);
+    ess_rdbuf_wait_ready();
+    return ess_base[ESS_REG_RDBUF];
+}
+
+
 /* -------------------------------------------------------------------- */
-/* ES186X                                                               */
+/* detect                                                               */
+/* -------------------------------------------------------------------- */
+
+bool ess_detect(ess_info_t* out, sb_info_t* sb) {
+    memset((void*)out, 0, sizeof(ess_info_t));
+    if (sb && sb->port) {
+        uint8_t id[4];
+        uint8_t save04 = bus->inp(sb->port + 0x04);
+        bus->outp(sb->port + 0x04, 0x40);  delayus(1000);
+        id[0] = bus->inp(sb->port + 0x05); delayus(1000);
+        id[1] = bus->inp(sb->port + 0x05); delayus(1000);
+        id[2] = bus->inp(sb->port + 0x05); delayus(1000);
+        id[3] = bus->inp(sb->port + 0x05); delayus(1000);
+        if ((id[0] == 0x18) && ((id[1] == 0x68) || (id[1] == 0x69))) {
+            out->version = ((((uint16_t)id[0]) << 8) | id[1]);
+            ess_base = sb->base;
+            ess_stat = &ess_base[ESS_REG_RDSTAT];
+            ess_pio  = &ess_base[ESS_REG_PIO];
+
+            /* read irq configuration from card */
+            if (true) {
+                uint16_t irq = 0;
+
+                /* C6: enable extended mode */
+                ess_extcmd(0xC6);
+
+                /* read irq setting from extended regs */
+                switch(ess_extreg_read(0xB1) & 0x0f) {
+                    case 0x00: irq =  2; break;
+                    case 0x05: irq =  5; break;
+                    case 0x0A: irq =  7; break;
+                    case 0x0F: irq = 10; break;
+                }
+
+                /* C7: disable extended mode */
+                ess_extcmd(0xC7);
+
+                /* set sb irq */
+                if (bus->irqmask & (1 << irq)) {
+                    sb->irq = irq;
+                }
+            }
+
+            /* todo: we should detect this.. */
+            /*out->cfgbase = (volatile uint8_t*) (bus->iobase + 0x800);*/
+            return true;
+        }
+        bus->outp(sb->port + 0x04, save04);
+    }
+    return false;
+}
+
+
+/* -------------------------------------------------------------------- */
+/* mixer                                                                */
 /* -------------------------------------------------------------------- */
 
 static bool mixer_combine_midi_fm = true;   /* FM controls both Wavetable and OPL like a normal soundblaster */
@@ -40,6 +161,7 @@ static rvmixctrl_t mixer_ctrls[] = {
 };
 
 static void mixer_set(uint16_t idx, uint16_t data) {
+    uint16_t sr = setsr(0x2700);
     switch (idx) {
         case 0x0014:    /* ess: voice       */
         case 0x001A:    /* ess: mic         */
@@ -55,16 +177,17 @@ static void mixer_set(uint16_t idx, uint16_t data) {
             } else {
                 sb_mixer_outp(idx, (data | (data << 4)));
             }
-            return;
-        }
+        } break;
         case 0x003C: {  /* ess: pc speaker  */
             sb_mixer_outp(idx, min(data, 7));
-            return;
-        }
+        } break;
     }
+    setsr(sr);
 }
 
 static uint16_t mixer_get(uint16_t idx) {
+    uint16_t ret = 0;
+    uint16_t sr = setsr(0x2700);
     switch (idx) {
         case 0x0014:    /* ess: voice       */
         case 0x001A:    /* ess: mic         */
@@ -74,21 +197,17 @@ static uint16_t mixer_get(uint16_t idx) {
         case 0x003A:    /* ess: aux2        */
         case 0x003E: {  /* ess: line        */
             uint8_t d = sb_mixer_inp(idx);
-            return (((d & 0xf) + ((d >> 4) & 0xf)) >> 1);
-        }
+            ret = (((d & 0xf) + ((d >> 4) & 0xf)) >> 1);
+        } break;
         case 0x003C: {  /* ess: pc speaker  */
-            return (sb_mixer_inp(idx) & 3);
-        }
+            ret = (sb_mixer_inp(idx) & 3);
+        } break;
     }
-    return 0;
+    setsr(sr);
+    return ret;
 }
 
-
-/* -------------------------------------------------------------------- */
-/* init and detect                                                      */
-/* -------------------------------------------------------------------- */
-
-void ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb) {
+bool ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb) {
     out->ctrls = mixer_ctrls;
     out->set = mixer_set;
     out->get = mixer_get;
@@ -100,30 +219,231 @@ void ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb) {
     mixer_combine_midi_fm = !midivol_auxb;
     if (mixer_combine_midi_fm) {
         mixer_ctrls[6].flags = mixer_ctrls[2].flags;
-        #if 1
         memcpy((void*)&mixer_ctrls[6], (void*)&mixer_ctrls[7], sizeof(rvmixctrl_t));
         memset((void*)&mixer_ctrls[7], 0, sizeof(rvmixctrl_t));
-        #endif
     }
+
+    return true;
 }
 
+/* -------------------------------------------------------------------- */
+/* pcm                                                                  */
+/* -------------------------------------------------------------------- */
 
-bool ess_detect(ess_info_t* out, sb_info_t* sb) {
-    memset((void*)out, 0, sizeof(ess_info_t));
-    if (sb && sb->port) {
-        uint8_t id[4];
-        uint8_t save04 = bus->inp(sb->port + 0x04);
-        bus->outp(sb->port + 0x04, 0x40);  delayus(1000);
-        id[0] = bus->inp(sb->port + 0x05); delayus(1000);
-        id[1] = bus->inp(sb->port + 0x05); delayus(1000);
-        id[2] = bus->inp(sb->port + 0x05); delayus(1000);
-        id[3] = bus->inp(sb->port + 0x05); delayus(1000);
-        if ((id[0] == 0x18) && ((id[1] == 0x68) || (id[1] == 0x69))) {
-            out->version = ((((uint16_t)id[0]) << 8) | id[1]);
-            return true;
+static pcm_stream_t* streamtx;
+static uint8_t silence;
+
+static uint16_t ess_calculate_samplerate(uint16_t freq, uint8_t* rate_divisor, uint8_t* filter_divisor) {
+    uint8_t fastclock = (freq > 22222U) ? 0x80 : 0x00;
+    uint32_t clock = fastclock ? 795500UL : 397700UL;
+    uint8_t divis = (uint8_t) clamp((clock / max(freq, 1U)), 1U, 127U);
+    uint16_t realfreq = clock / divis;
+
+    if (rate_divisor) {
+        *rate_divisor = fastclock | ((uint8_t)(128 - divis));
+    }
+
+    if (filter_divisor) {
+        uint32_t fclk = (uint32_t)freq;
+        fclk = max(1UL, ((fclk * 80) / 200) * 82);
+        fclk = min(255UL, (7160000UL / fclk));
+        *filter_divisor = (uint8_t)(256 - (uint8_t)fclk);
+    }
+
+    return realfreq;
+}
+
+static int16_t irq_attached = 0;
+
+static void ess_irq(void) {
+    int16_t i, blk;
+    uint32_t rd;
+    pcm_stream_t* s = streamtx;
+    volatile uint8_t* pio = ess_pio;
+    volatile uint8_t* status = &ess_base[ESS_REG_STATUS];
+
+    /* clear ess irq first, so a half-empty edge during the fill raises a new one */
+    i = *ess_stat;
+
+    /* irq is edge triggered: fill until fifo is no longer half empty, max 2 blocks */
+    blk = 2;
+    while (blk && (*status & (1<<3))) {
+        rd = s->dst_rd;
+        i = (128>>2);
+        if ((s->dst_wr - rd) >= 128) {
+            uint8_t* data = &s->dst_buf[rd & s->dst_mask];
+            do {
+                *pio = *data++;
+                *pio = *data++;
+                *pio = *data++;
+                *pio = *data++;
+            } while (--i);
+            s->dst_rd = rd + 128;
+        } else {
+            uint8_t v = silence;
+            do {
+                *pio = v;
+                *pio = v;
+                *pio = v;
+                *pio = v;
+            } while (--i);
         }
-        bus->outp(sb->port + 0x04, save04);
+        blk--;
     }
-    return false;
 }
 
+static void irq_attach(void) {
+    uint16_t sr = setsr(0x2700);
+    if (!irq_attached) {
+        uint8_t d = *ess_stat;              /* clear ess irq */
+        bus->irq_attach(sb.irq, ess_irq);   /* attach isa interrupt */
+        d = *ess_stat;                      /* clear ess irq */
+        irq_attached = true;
+    }
+    setsr(sr);
+}
+
+static void irq_detach(void) {
+    uint16_t sr = setsr(0x2700);
+    if (irq_attached) {
+        uint8_t d = *ess_stat;              /* clear ess irq */
+        bus->irq_remove(sb.irq, ess_irq);   /* detach isa interrupt */
+        d = *ess_stat;                      /* clear ess irq */
+        irq_attached = false;
+    }
+    setsr(sr);
+}
+
+static void pcmtx_stop(void) {
+    uint8_t d;
+    uint16_t sr = setsr(0x2700);
+    dprintf(("ess_pcmtx_stop\n"));
+
+    /* disable dma/fifo */
+    d = ess_extreg_read(0xB8);
+    ess_extreg_write(0xB8, d & ~(1 << 0));
+
+    setsr(sr);
+}
+
+static void pcmtx_start(void) {
+    int16_t i;
+    uint8_t d;
+    uint16_t sr = setsr(0x2700);
+    dprintf(("ess_pcmtx_start\n"));
+
+    /* enable dma/fifo */
+    d = ess_extreg_read(0xB8);
+    ess_extreg_write(0xB8, d | (1 << 0));
+
+    /* prime fifo */
+    for (i=0; i<256; i++) {
+        *ess_pio = silence;
+    }
+
+    /* clear ess irq */
+    d = *ess_stat;
+    setsr(sr);
+}
+
+static bool pcmtx_stream(pcm_stream_t* stream) {
+    uint16_t sr = setsr(0x2700);
+    dprintf(("ess_pcmtx_stream %08lx\n", (uint32_t)stream));
+
+    streamtx = stream;
+    if (stream) {
+        uint8_t rate_divider, filter_divider, d;
+
+        stream->dst_chunk = 128;
+        stream->dst_fmt = (stream->src_fmt & RVPCM_FMT_SIGNED);
+        silence = (stream->dst_fmt & RVPCM_FMT_SIGNED) ? 0x00 : 0x80;
+        stream->dst_hz = ess_calculate_samplerate(stream->dst_hz, &rate_divider, &filter_divider);
+
+        /* C6: enable extended */
+        ess_extcmd(0xC6);
+
+        /* B8: direction */
+        ess_extreg_write(0xB8, 0x00 | (1<<2));   /* continous dma */
+
+        /* A8: stereo setting */
+        d = ess_extreg_read(0xA8);
+        if (stream->dst_fmt & RVPCM_FMT_STEREO) {
+            ess_extreg_write(0xA8, (d & 0xFC) | (0 << 1));
+        } else {
+            ess_extreg_write(0xA8, (d & 0xFC) | (1 << 1));
+        }
+        d = ess_extreg_read(0xA8);
+
+        /* A1: sample rate */
+        ess_extreg_write(0xA1, rate_divider);
+
+        /* A2: filter clock divider*/
+        ess_extreg_write(0xA2, filter_divider);
+
+        /* A4,A5: transfer count reload */
+        /* no need in continous mode */
+
+        /* B6,B7: playback mode */
+        {
+            const uint8_t dma_initseq[8 * 8] = {
+                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD0, 0x00, 0x00, /* mono,  8bit, unsigned */
+                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD4, 0x00, 0x00, /* mono, 16bit, unsigned */
+                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x98, 0x00, 0x00, /* ster,  8bit, unsigned */
+                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x9C, 0x00, 0x00, /* ster, 16bit, unsigned */
+                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF0, 0x00, 0x00, /* mono,  8bit, signed */
+                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF4, 0x00, 0x00, /* mono, 16bit, signed */
+                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xB8, 0x00, 0x00, /* ster,  8bit, signed */
+                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xBC, 0x00, 0x00, /* ster, 16bit, signed */
+            };
+
+            const uint8_t* seq = &dma_initseq[(stream->dst_fmt & 7) * 8];
+            ess_extreg_write(seq[0], seq[1]);
+            ess_extreg_write(seq[2], seq[3]);
+            ess_extreg_write(seq[4], seq[5]);
+        }
+
+        /* B1: irq */
+        ess_extreg_write(0xB1, 0x00 | (1<<5)); /* bit5:1 = fifo half-empty irq */
+
+        /* B2: drq */
+        ess_extreg_write(0xB2, 0x00);  /* bit6:0 = pio */
+
+        /* D1: connect DAC -> mixer */
+        ess_extcmd(0xD1);
+
+        irq_attach();
+    }
+    else
+    {
+        irq_detach();
+    }
+
+    setsr(sr);
+    return true;
+}
+
+static bool pcmtx_open(void) {
+    dprintf(("ess_pcmtx_open\n"));
+    return true;
+}
+
+static void pcmtx_close(void) {
+    dprintf(("ess_pcmtx_close\n"));
+}
+
+bool ess_init_pcm(rvdev_pcmtx_t* out) {
+    dprintf(("ess_pcmtx_init\n"));
+
+    /* we require isa interrupts */
+    if (sb.irq == 0) {
+        dprintf((" failed: no irq"));
+        return false;
+    }
+
+    out->open = pcmtx_open;
+    out->close = pcmtx_close;
+    out->stream = pcmtx_stream;
+    out->start = pcmtx_start;
+    out->stop = pcmtx_stop;
+    return true;
+}

@@ -27,14 +27,15 @@
 #define ISA_EXCLUDE_LIB
 #include "isa/isa.h"
 
-
-#define DEBUG_RAVEN     1
+#define DEBUG_DEV_SERIAL    2
+#define DEBUG_DEV_RAVEN     7
 
 #ifndef DEBUG
 #define DEBUG 0
 #endif
-#define DEBUG_DEV 2
 
+#define DEBUG_DEV           DEBUG_DEV_RAVEN
+#define IMPERSONATE_MCSN    1
 #define IMPERSONATE_GSXB    1
 
 extern void dprint(const char* s, ...);
@@ -64,6 +65,8 @@ typedef struct {
     uint32_t    cookie_cpu;
     uint32_t    cookie_mch;
     uint32_t    cookie_snd;
+    uint32_t    cookie_mint;
+    uint32_t    cookie_magx;
 } rvsnd_sysvars_t;
 
 extern rvsnd_sysvars_t sys;

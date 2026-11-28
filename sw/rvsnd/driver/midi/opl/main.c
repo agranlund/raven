@@ -20,6 +20,13 @@
 #include "driver.h"
 #include "../../../core/midimsg.h"
 
+rvdriver_info_t drvinfo = {
+    "opl.rvs",
+    "OPL2/3 ISA Midi softsynth",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
 
 /* -------------------------------------------------------------------- */
 /* softsynth interface                                                  */
@@ -51,8 +58,7 @@ static void cdecl miditx_tx(uint32_t c) {
 
 static const char* dnames[] = {"OPL", 0};
 static const rvdev_miditx_t dev = {
-    RVDEV_MIDI_OUT, 0, 0,
-    dnames,
+    &drvinfo, RVDEV_MIDI_OUT, 0, 0, dnames,
     0, 0,
     miditx_st,
     miditx_tx
@@ -80,6 +86,7 @@ int32_t init(void) {
     }
 
     /* publish midi driver */
+    dev.addr = opldev->addr;
     dev_publish(&dev);
     return 0;
 }

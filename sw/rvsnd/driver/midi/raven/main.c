@@ -20,6 +20,15 @@
 #include "driver.h"
 #include "lib/raven.h"
 
+rvdriver_info_t drvinfo = {
+    "raven.rvs",
+    "Raven Midi",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
+
+
 /* -------------------------------------------------------------------- */
 /* midi out                                                             */
 /* -------------------------------------------------------------------- */
@@ -48,16 +57,14 @@ static int32_t cdecl midirx_rx(void) {
 /* -------------------------------------------------------------------- */
 static const char* dnames[] = {"Raven", 0};
 static const rvdev_miditx_t txdev = {
-    RVDEV_MIDI_OUT, 0, RV_PADDR_MFP2,
-    dnames,
+    &drvinfo, RVDEV_MIDI_OUT, 0, RV_PADDR_MFP2, dnames,
     0, 0,
     miditx_st,
     miditx_tx
 };
 
 static const rvdev_midirx_t rxdev = {
-    RVDEV_MIDI_IN, 0, RV_PADDR_MFP2,
-    dnames,
+    &drvinfo, RVDEV_MIDI_IN, 0, RV_PADDR_MFP2, dnames,
     0, 0,
     midirx_st,
     midirx_rx

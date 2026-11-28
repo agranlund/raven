@@ -16,8 +16,15 @@
  * along with this program  if not, write to the Free Software
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *-----------------------------------------------------------------------------*/
-
 #include "driver.h"
+
+rvdriver_info_t drvinfo = {
+    "opl.rvs",
+    "OPL2/3 ISA",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
 
 static isa_t* bus = 0;
 static uint16_t opl_port = 0;
@@ -58,8 +65,7 @@ uint16_t dev_read_word(uint16_t reg) { return opl_read(reg); }
 
 static const char* dnames[] = {"OPL3", "OPL2", 0};
 static rvdev_raw_t dev = {
-    RVDEV_RAW, 0, 0,
-    dnames,
+    &drvinfo, RVDEV_RAW, 0, 0, dnames,
     0, 0,
     dev_write_byte,
     dev_write_word,
@@ -166,10 +172,10 @@ int32_t init(void) {
 
     /* prepare and publish device */
     if (opl_port && opl_chip) {
-        dev.addr = bus->iobase + opl_port;
         if (opl_chip < 3) {
             dev.names = &dnames[1];
         }
+        dev.addr = bus->iobase + opl_port;
         dev_publish(&dev);
         return 0;
     }

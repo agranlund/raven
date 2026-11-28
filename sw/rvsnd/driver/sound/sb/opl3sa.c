@@ -21,6 +21,9 @@
 #include "isa/isa.h"
 #include "sb.h"
 
+extern void wss_mixer_set(uint16_t idx, uint16_t data);
+extern uint16_t wss_mixer_get(uint16_t idx);
+
 
 /* -------------------------------------------------------------------- */
 /* OPL3SA, gets own mixer because of buggy soundblaster compatibility   */
@@ -47,6 +50,7 @@ static uint8_t mixer_inp(uint8_t _r) {
 }
 
 static void mixer_set(uint16_t idx, uint16_t data) {
+    uint16_t sr = setsr(0x2700);
     switch (idx) {
         case 0x40: {    /* master */
             uint8_t vol = min(data, 15);
@@ -59,29 +63,41 @@ static void mixer_set(uint16_t idx, uint16_t data) {
             vol = (vol == 0) ? 0x80 : 31 - vol;
             mixer_outp(0x09, vol);
         } break;
+        case 0x04: {    /* pcm: sb voice and wss dac, 6dB steps */
+            ct1345_mixer_set(idx, data);
+            if (wss.port) {
+                uint8_t vol = min(data, 7);
+                wss_mixer_set(0x06, (vol == 0) ? 0 : (63 - ((7 - vol) << 2)));
+            }
+        } break;
         default: {      /* soundblaster pro */
             ct1345_mixer_set(idx, data);
         } break;
     }
+    setsr(sr);
 }
 
 static uint16_t mixer_get(uint16_t idx) {
+    uint16_t ret = 0;
+    uint16_t sr = setsr(0x2700);
     switch (idx) {
         case 0x40: {    /* master */
             uint16_t l = mixer_inp(0x07);
             uint16_t r = mixer_inp(0x08);
             l = (l & 0x80) ? 0 : (15 - (l & 0x0f));
             r = (r & 0x80) ? 0 : (15 - (r & 0x0f));
-            return ((l + r) >> 1);
-        }
+            ret = ((l + r) >> 1);
+        } break;
         case 0x41: {    /* mic */
             uint16_t vol = mixer_inp(0x09);
-            return (vol & 0x80) ? 0 : (31 - (vol & 0x1f));
-        }
+            ret = (vol & 0x80) ? 0 : (31 - (vol & 0x1f));
+        } break;
         default: {      /* soundblaster pro */
-            return ct1345_mixer_get(idx);
-        }
+            ret = ct1345_mixer_get(idx);
+        } break;
     }
+    setsr(sr);
+    return ret;
 }
 
 
@@ -90,13 +106,14 @@ static uint16_t mixer_get(uint16_t idx) {
 /* init and detect                                                      */
 /* -------------------------------------------------------------------- */
 
-void sax_init_mixer(rvdev_mix_t* out) {
+bool sax_init_mixer(rvdev_mix_t* out) {
     out->ctrls = mixer_ctrls;
     out->set = mixer_set;
     out->get = mixer_get;
     /* soundblaster compatible master volume is not soundblaster compatible     */
     /* must be set to 1 for other controls to work like a real soundblaster     */
     sb_mixer_outp(0x22, 0x22);
+    return true;
 }
 
 

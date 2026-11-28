@@ -5,7 +5,6 @@ BIN = $(NAME).rvs
 PRJ = purec.prj
 
 OBJS = 	../../driver.o \
-		../../driverlm.o \
 		main.o \
 		#
 		

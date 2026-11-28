@@ -27,8 +27,8 @@ static int32_t cdecl mididev_nulltx_st(void)       { return -1L; }
 static void    cdecl mididev_nulltx_tx(uint32_t d) { UNUSED(d); }
 static int32_t cdecl mididev_nullrx_st(void)       { return 0L; }
 static int32_t cdecl mididev_nullrx_rx(void)       { return 0; }
-static rvdev_miditx_t mididev_nulltx = { RVDEV_MIDI_OUT, 0, 0, mididev_null_names, 0, 0, mididev_nulltx_st, mididev_nulltx_tx };
-static rvdev_midirx_t mididev_nullrx = { RVDEV_MIDI_IN,  0, 0, mididev_null_names, 0, 0, mididev_nullrx_st, mididev_nullrx_rx };
+static rvdev_miditx_t mididev_nulltx = { 0, RVDEV_MIDI_OUT, 0, 0, mididev_null_names, 0, 0, mididev_nulltx_st, mididev_nulltx_tx };
+static rvdev_midirx_t mididev_nullrx = { 0, RVDEV_MIDI_IN,  0, 0, mididev_null_names, 0, 0, mididev_nullrx_st, mididev_nullrx_rx };
 
 /* -------------------------------------------------------------------- */
 /* tos driver                                                           */
@@ -42,8 +42,8 @@ extern void     cdecl (*tos_bconout3)(uint32_t d);
 extern int32_t  cdecl (*tos_bconin3)(void);
 extern int32_t  cdecl (*tos_bcostat3)(void);
 extern int32_t  cdecl (*tos_bconstat3)(void);
-static rvdev_miditx_t mididev_tostx = { RVDEV_MIDI_OUT, 0, 0, mididev_tos_names, 0, 0, 0, 0 };
-static rvdev_midirx_t mididev_tosrx = { RVDEV_MIDI_IN,  0, 0, mididev_tos_names, 0, 0, 0, 0 };
+static rvdev_miditx_t mididev_tostx = { 0, RVDEV_MIDI_OUT, 0, 0, mididev_tos_names, 0, 0, 0, 0 };
+static rvdev_midirx_t mididev_tosrx = { 0, RVDEV_MIDI_IN,  0, 0, mididev_tos_names, 0, 0, 0, 0 };
 
 /* -------------------------------------------------------------------- */
 /*                                                                      */
@@ -92,8 +92,8 @@ void midi_SetTxDevice(rvdev_miditx_t* dev) {
         uint16_t sr;
         if (miditx) {
             midi_AllNotesOff(miditx);
-            if (miditx->stop) {
-                miditx->stop();
+            if (miditx->close) {
+                miditx->close();
             }
         }
         sr = sys_di();
@@ -101,8 +101,8 @@ void midi_SetTxDevice(rvdev_miditx_t* dev) {
         cur_bcostat3 = miditx->st;
         cur_bconout3 = miditx->tx;
         sys_ei(sr);
-        if (miditx->start) {
-            miditx->start();
+        if (miditx->open) {
+            miditx->open();
         }
     }
 }
@@ -111,16 +111,16 @@ void midi_SetRxDevice(rvdev_midirx_t* dev) {
     dev = dev ? dev : &mididev_nullrx;
     if (dev != midirx) {
         uint16_t sr;
-        if (midirx && midirx->stop) {
-            midirx->stop();
+        if (midirx && midirx->close) {
+            midirx->close();
         }
         sr = sys_di();
         midirx = dev;
         cur_bconstat3 = midirx->st;
         cur_bconin3 = midirx->rx;
         sys_ei(sr);
-        if (midirx->start) {
-            midirx->start();
+        if (midirx->open) {
+            midirx->open();
         }
     }
 }

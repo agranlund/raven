@@ -21,6 +21,14 @@
 #include "isa/isa.h"
 #include "sb.h"
 
+rvdriver_info_t drvinfo = {
+    "sb.rvs",
+    "Soundblaster ISA",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
+
 #define SB_SUPPORT_PNP      1
 
 isa_t* bus;
@@ -65,18 +73,17 @@ static const uint16_t sax_port_list[] = { 0xf86, 0x370, 0x100, 0 };
 
 
 /* -------------------------------------------------------------------- */
-/* mixer device                                                         */
+/* devices                                                              */
 /* -------------------------------------------------------------------- */
-static const char* dev_mixer_names[] = { "Soundblaster", "SB", 0 };
-static rvdev_mix_t dev_mixer = { RVDEV_MIXER, 0, 0, dev_mixer_names, 0, 0, 0, 0 };
-
+static const char* dev_names[] = { "Soundblaster", "SB", 0 };
+static rvdev_mix_t dev_mixer = { &drvinfo, RVDEV_MIXER, 0, 0, dev_names, 0, 0, 0, 0 };
+static rvdev_pcmtx_t dev_pcmtx = { &drvinfo, RVDEV_PCM_OUT, 0, 0, dev_names, 0, 0, 0, 0, 0, 0 };
 
 
 
 /* -------------------------------------------------------------------- */
 /* driver                                                               */
 /* -------------------------------------------------------------------- */
-
 
 static bool detect_pnp(void) {
     #if SB_SUPPORT_PNP
@@ -99,34 +106,33 @@ static bool detect_pnp(void) {
         for (idx = 0; idx < 4; idx++) {
             isa_dev_t* dev = bus->find_dev(pnp->id, idx);
             if (!dev) { break; }
-            else if (dev && dev->port[0]) {
-                /* detect standard soundblasters */
-                if (sb_detect(&sb, dev->port[0])) {
+            if (!dev->port[0]) { continue; }
 
-                    /* get irq number from pnp info */
-                    if ((bus->irqmask & (1 << dev->irq[0]))) {
-                        sb.irq = dev->irq[0];
+            switch (pnp->type) {
+                case SBTYPE_OPL3SA: {
+                    if (sb_detect(&sb, dev->port[0])) {
+                        sax_detect(&sax, &sb, dev->port[4]);
+                        wss_detect(&wss, dev->port[1]);
                     }
+                } break;
 
-                    /* detect extended clones */
-                    switch (pnp->type) {
-                        case SBTYPE_ESS: {
-                            ess_detect(&ess, &sb);
-                        } break;
-
-                        case SBTYPE_OPL3SA: {
-                            sax_detect(&sax, &sb, dev->port[4]);
-                            wss_detect(&wss, dev->port[1]);
-                        } break;
-
-                        default: {
-                            return true;
-                        }
+                case SBTYPE_ESS: {
+                    if (sb_detect(&sb, dev->port[0])) {
+                        ess_detect(&ess, &sb);
                     }
+                } break;
 
-                    /* use this card */
-                    return true;
+                default: {
+                    sb_detect(&sb, dev->port[0]);
+                } break;
+            }
+
+            /* use this card */
+            if (sb.port || wss.port) {
+                if ((bus->irqmask & (1 << dev->irq[0]))) {
+                    sb.irq = dev->irq[0];
                 }
+                return true;
             }
         }
     }
@@ -136,6 +142,8 @@ static bool detect_pnp(void) {
 
 int32_t init(void) {
 
+    bool have_mixer = false;
+    bool have_pcmtx = false;
     bool use_pnp = true;
 
     bus = rvsnd->isa;
@@ -149,7 +157,7 @@ int32_t init(void) {
     }
     
     /* brute force detect */
-    if (sb.port == 0) {
+    if ((sb.port == 0) && (wss.port == 0)) {
 
         /* todo: inifile overrides */
         const uint16_t* sbports = sb_port_list;
@@ -188,18 +196,43 @@ int32_t init(void) {
 
     dprintf(("sb: %04x, ess: %04x, wss: %04x, sax: %04x\n", sb.port, ess.version, wss.port, sax.port));
 
-    /* prepare suitable devices */
-    if (sax.port) {
-        sax_init_mixer(&dev_mixer);
-    } else if (ess.version) {
-        ess_init_mixer(&dev_mixer, false);
-    } else  if (sb.port) {
-        sb_init_mixer(&dev_mixer);
-    } else {
+    /* only wss is allowed without soundblaster */
+    if ((sb.port == 0) && !wss.mode2) {
         return -1;
     }
 
+    if (sb.port)
+    {
+        /* route dac to mixer / speaker */
+        int i;
+        for (i = 0; i < 100; i++) {
+            if ((bus->inp(sb.port + 0x0c) & 0x80) == 0) {
+                bus->outp(sb.port + 0x0c, 0xd1);
+                break;
+            }
+            delayus(100);
+        }
+    }
+
+    if (!have_mixer && sax.port)    { have_mixer = sax_init_mixer(&dev_mixer); }
+    if (!have_mixer && ess.version) { have_mixer = ess_init_mixer(&dev_mixer, true); }
+    if (!have_mixer && wss.port)    { have_mixer = wss_init_mixer(&dev_mixer); }
+    if (!have_mixer && sb.port)     { have_mixer = sb_init_mixer(&dev_mixer); }
+
+    if (!have_pcmtx && ess.version) { have_pcmtx = ess_init_pcm(&dev_pcmtx); }
+    if (!have_pcmtx && wss.port)    { have_pcmtx = wss_init_pcm(&dev_pcmtx); }
+    if (!have_pcmtx && sb.port)     { have_pcmtx = sb_init_pcm(&dev_pcmtx); }
+
     /* publish devices */
-    rvsnd->publish(rvdev_base(&dev_mixer));
+    if (have_mixer) {
+        dev_mixer.addr = bus->iobase + (sb.port ? sb.port : wss.port);
+        rvsnd->publish(rvdev_base(&dev_mixer));
+    }
+
+    if (have_pcmtx) {
+        dev_pcmtx.addr = bus->iobase + (sb.port ? sb.port : wss.port);
+        rvsnd->publish(rvdev_base(&dev_pcmtx));
+    }
+
     return 0;
 }

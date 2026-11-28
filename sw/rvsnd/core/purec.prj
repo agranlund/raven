@@ -13,6 +13,8 @@ driver.c
 pubapi.c
 midi.c
 mixer.c
+pcm.c
+pcmasm.s
 sndxbios.c
 ..\..\purec\lib\pctoslib.lib
 ..\..\purec\lib\pcstdlib.lib

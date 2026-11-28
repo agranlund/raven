@@ -26,6 +26,7 @@
 #include "driver.h"
 #include "midi.h"
 #include "mixer.h"
+#include "pcm.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -41,42 +42,43 @@
 rvsnd_sysvars_t sys;
 
 extern void pubapi_Init(void);
+extern void xb_Init(void);
 
 /* ------------------------------------------------------------------- */
 #if defined(DEBUG) && DEBUG
-#if defined(DEBUG_RAVEN) && DEBUG_RAVEN
-#undef DEBUG_DEV
-#define DEBUG_DEV 7
-#include "lib/raven.h"
-static void dputc(char c) {
-    while((*((uint8_t*)(RV_PADDR_UART2 + 0x14)) & (1 << 5)) == 0);
-    *((char*)(RV_PADDR_UART2 + 0x00)) = c;
-}
-#else
-static void dputc(char c) {
+#if (DEBUG_DEV == DEBUG_DEV_SERIAL)
+static void _dprintfun(char* s) {
+    while(*s != 0) {
+        char c = *s++;
+        while(Bcostat(DEBUG_DEV) == 0);
+        Bconout(DEBUG_DEV, (int16_t)c);        
+    }
     while(Bcostat(DEBUG_DEV) == 0);
-    Bconout(DEBUG_DEV, (int16_t)c);
+    Bconout(DEBUG_DEV, (int16_t)'\r');
+}
+#elif (DEBUG_DEV == DEBUG_DEV_RAVEN)
+#include "lib/raven.h"
+static void _dprintfun(char* s) {
+    while(*s != 0) {
+        char c = *s++;
+        while((*((uint8_t*)(RV_PADDR_UART2 + 0x14)) & (1 << 5)) == 0);
+        *((char*)(RV_PADDR_UART2 + 0x00)) = c;
+    }
 }
 #endif
+
 static char printbuf[256];
-void dprint(const char* s, ...)
-{
+void dprint(const char* s, ...) {
     va_list args;
     char* buf = printbuf;
     va_start(args, s);
     vsprintf(buf, s, args);
-    va_end(args); 
-    while(*buf != 0) {
-        dputc(*buf++);
-    }
-    #if (DEBUG_DEV == 2)
-    dputc('\r');
-    #endif
+    va_end(args);
+    _dprintfun(printbuf);
 }
+
 #else
-void dprint(const char* s, ...) {
-    (void)s;
- }
+void dprint(const char* s, ...) { (void)s; }
 #endif /* DEBUG*/
 
 
@@ -126,6 +128,29 @@ void sys_setcookie(const char* c, uint32_t v) {
 	jar[(cookies_used<<1)+0] = 0;                   /* write new end marker */
 	jar[(cookies_used<<1)+1] = cookies_size;
 }
+
+typedef struct {
+    uint16_t vers;
+    uint16_t size;
+    uint16_t play;
+    uint16_t record;
+    uint16_t dsp;
+    uint16_t pint;
+    uint16_t rint;
+    uint32_t res[4];
+} mcsn_cookie_t;
+
+/* play 2 = falcon, pint 1 = end-of-frame interrupt available */
+static mcsn_cookie_t mcsn_cookie = {
+    0x0100,
+    sizeof(mcsn_cookie_t),
+    2,  /* Play: Falcon frequencies             */
+    0,  /* Rec:  none                           */
+    0,  /* DSP:  none                           */
+    1,  /* IRQ:  Play interrupts avail          */
+    0,  /* IRQ:  Rec interrupt not available    */
+    { 0, 0, 0, 0 }
+};
 
 /* ------------------------------------------------------------------- */
 void sys_icache_clear(void) {
@@ -180,6 +205,8 @@ static bool sys_Init(void) {
     if (Getcookie(C__CPU, (long*)&cookie) == C_FOUND) { sys.cookie_cpu = cookie; }
     if (Getcookie(C__MCH, (long*)&cookie) == C_FOUND) { sys.cookie_mch = cookie; }
     if (Getcookie(C__SND, (long*)&cookie) == C_FOUND) { sys.cookie_snd = cookie; }
+    if (Getcookie(C_MiNT, (long*)&cookie) == C_FOUND) { sys.cookie_mint = cookie; }
+    if (Getcookie(C_MagX, (long*)&cookie) == C_FOUND) { sys.cookie_magx = cookie; }
 
     /* load ini file */
     if (!ini_Load(&sys.ini, "rvsnd.inf")) {
@@ -253,6 +280,7 @@ long super_main(int args, char** argv) {
     driver_Init();
     midi_Init();
     mixer_Init();
+    pcm_Init();
 
     /* temp load drivers */
     /* todo: driver load is not happy with copyback enabled */
@@ -264,6 +292,9 @@ long super_main(int args, char** argv) {
     /* inject bios overrides */
     dprintf(("install xbios...\n"));
     sys_InstallBios();
+
+    /* sdma xbios setup */
+    xb_Init();
 
     /* init public api */
     dprintf(("finalize...\n"));
@@ -332,26 +363,33 @@ long super_main(int args, char** argv) {
             }
         }
 
-        /* sound */
-    #if 0
-        if (ini_GetSection(&ini, &sys.ini, "sound")) {
+        /* pcm */
+        if (ini_GetSection(&ini, &sys.ini, "pcm")) {
+#if 0
             name = ini_GetStr(&ini, "in", 0);
             if (name) {
-                rvdev_t* dev = driver_FindDevice(RVDEV_AUDIO_IN, name);
-                if (dev) { midi_SetRxDevice(rvdev_cast(rvdev_audio_rx_t, dev)); }
+                rvdev_t* dev = driver_FindDevice(RVDEV_PCM_IN, name);
+                if (dev) { pcm_SetRxDevice(rvdev_cast(rvdev_pcmrx_t, dev)); }
             }
+#endif                
             name = ini_GetStr(&ini, "out", 0);
             if (name) {
-                rvdev_t* dev = driver_FindDevice(RVDEV_AUDIO_OUT, name);
-                if (dev) { midi_SetTxDevice(rvdev_cast(rvdev_audio_tx_t, dev)); }
+                rvdev_t* dev = driver_FindDevice(RVDEV_PCM_OUT, name);
+                /* select real devices only when using wildcard */
+                if (dev && ((dev->drv != 0) || (strcmp(name, "*") != 0))) {
+                    pcm_SetTxDevice(rvdev_cast(rvdev_pcmtx_t, dev));
+                }
             }
         }
-    #endif
     }
 
     /* everyone loves a cookie */
     sys_setcookie("_SND", SND_PSG | SND_8BIT | SND_16BIT | SND_EXT);
-   
+
+#if IMPERSONATE_MCSN
+    sys_setcookie("McSn", (uint32_t)&mcsn_cookie);
+#endif
+
 #if IMPERSONATE_GSXB    
     sys_setcookie("GSXB", SND_PSG | SND_8BIT | SND_16BIT | SND_EXT);
 #endif

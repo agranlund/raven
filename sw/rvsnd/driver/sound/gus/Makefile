@@ -5,10 +5,11 @@ BIN = $(NAME).rvs
 PRJ = purec.prj
 
 OBJS = 	../../driver.o \
-		../../driverlm.o \
 		main.o \
+		pcm.o \
 		init.o \
-#		mixer.o \
+		mixer.o \
+		voice.o \
 		#
 		
 ROOTDIR = ../../../..

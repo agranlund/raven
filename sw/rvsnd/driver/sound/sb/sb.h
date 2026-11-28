@@ -38,7 +38,8 @@ typedef struct {
 
 typedef struct {
     volatile uint8_t* base;
-    uint8_t port;
+    uint16_t port;
+    bool mode2;
 } wss_info_t;
 
 typedef struct {
@@ -48,6 +49,7 @@ typedef struct {
 
 typedef struct {
     uint16_t version;
+    volatile uint8_t* cfgbase;
 } ess_info_t;
 
 
@@ -58,16 +60,27 @@ extern wss_info_t       wss;
 extern opl3sa_info_t    sax;
 extern ess_info_t       ess;
 
+extern bool timerA_Init(void (*func_mfp1)(void), void (*func_mfp2)(void));
+extern uint16_t timerA_Calc(uint16_t hz);
+extern void timerA_Start(void);
+extern void timerA_Stop(void);
+
 extern bool sb_detect(sb_info_t* out, uint16_t port);
+extern bool sb_init_mixer(rvdev_mix_t* out);
+extern bool sb_init_pcm(rvdev_pcmtx_t* out);
+
 extern bool wss_detect(wss_info_t* out, uint16_t port);
+extern bool wss_init_mixer(rvdev_mix_t* out);
+extern bool wss_init_pcm(rvdev_pcmtx_t* out);
+
 extern bool sax_detect(opl3sa_info_t* out, sb_info_t* sb, uint16_t port);
+extern bool sax_init_mixer(rvdev_mix_t* out);
+
 extern bool ess_detect(ess_info_t* out, sb_info_t* sb);
+extern bool ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb);
+extern bool ess_init_pcm(rvdev_pcmtx_t* out);
 
-extern void sb_init_mixer(rvdev_mix_t* out);
-extern void sax_init_mixer(rvdev_mix_t* out);
-extern void ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb);
-
-static void sb_mixer_outp(uint8_t _r, uint8_t _d)  {sb.base[4] = _r; sb.base[5]  = _d; }
+static void sb_mixer_outp(uint8_t _r, uint8_t _d) { sb.base[4] = _r; sb.base[5]  = _d; }
 static uint8_t sb_mixer_inp(uint8_t _r) { sb.base[4]  = _r; return sb.base[5]; }
 
 extern void ct1345_mixer_set(uint16_t idx, uint16_t data);

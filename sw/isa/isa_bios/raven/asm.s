@@ -10,7 +10,7 @@ MACRO   mfpirqx num,maddr,mdata
     local .1
     local .2
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(0+(64*num)),a0
     move.l  (a0)+,d1            ; d1 is number of handlers
@@ -38,7 +38,7 @@ ENDM
 ;-----------------------------------------------------
 MACRO   mfpirq1 num,maddr,mdata
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(4+(64*num)),a0
     move.l  #.3,-(sp)           ; push return address
@@ -54,7 +54,7 @@ ENDM
 ;-----------------------------------------------------
 MACRO   mfpirq2 num,maddr,mdata
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(4+(64*num)),a0
     move.l  #.3,-(sp)           ; push return address
@@ -71,7 +71,7 @@ ENDM
 ;-----------------------------------------------------
 MACRO   mfpirq3 num,maddr,mdata
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(4+(64*num)),a0
     move.l  #.3,-(sp)           ; push return address
@@ -88,7 +88,7 @@ ENDM
 ;-----------------------------------------------------
 MACRO   mfpirq4 num,maddr,mdata
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(4+(64*num)),a0
     move.l  #.3,-(sp)           ; push return address
@@ -105,7 +105,7 @@ ENDM
 ;-----------------------------------------------------
 MACRO   mfpirq5 num,maddr,mdata
     local .3
-;    move.w  #$2700,sr
+    move.w  #$2700,sr
     movem.l d0-d2/a0-a2,-(sp)
     move.l  #isa_irq_list+(4+(64*num)),a0
     move.l  #.3,-(sp)           ; push return address

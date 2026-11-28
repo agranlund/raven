@@ -1,5 +1,5 @@
 /*-------------------------------------------------------------------------------
- * rvsnd midi
+ * rvsnd mixer
  * (c)2025 Anders Granlund
  *-------------------------------------------------------------------------------
  * This file is free software  you can redistribute it and/or modify

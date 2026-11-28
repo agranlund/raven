@@ -21,17 +21,25 @@
 #include "isa/isa.h"
 #include "gus.h"
 
+rvdriver_info_t drvinfo = {
+    "gus.rvs",
+    "Gravis Ultrasound ISA",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
+
 isa_t* bus;
 gusinfo_t gus;
 
 const uint16_t gus_port_list[]  = { 0x220, 0x240, 0x250, 0x260, 0 };
 
-
 /* -------------------------------------------------------------------- */
-/* mixer device                                                         */
+/* devices                                                              */
 /* -------------------------------------------------------------------- */
-static const char* dev_mixer_names[] = { "Ultrasound", "gus", 0 };
-static rvdev_mix_t dev_mixer = { RVDEV_MIXER, 0, 0, dev_mixer_names, 0, 0, 0, 0 };
+static const char* dev_names[] = { "Ultrasound", "gus", 0 };
+static rvdev_mix_t dev_mixer = { &drvinfo, RVDEV_MIXER, 0, 0, dev_names, 0, 0, 0, 0 };
+static rvdev_pcmtx_t dev_pcmtx = { &drvinfo, RVDEV_PCM_OUT, 0, 0, dev_names, 0, 0, 0, 0, 0, 0 };
 
 
 /* -------------------------------------------------------------------- */
@@ -85,9 +93,14 @@ int32_t init(void) {
     /* put card in some kind of sensible default */
     gus_init();
 
-    /* create rvsnd mixer */
+    /* create rvsnd mixer device */
     if (gus_create_mixer(&dev_mixer)) {
         rvsnd->publish(rvdev_base(&dev_mixer));
+    }
+
+    /* create rvsnd pcm device */
+    if (gus_create_pcm(&dev_pcmtx)) {
+        rvsnd->publish(rvdev_base(&dev_pcmtx));
     }
 
     return 0;

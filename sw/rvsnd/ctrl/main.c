@@ -33,11 +33,11 @@ static rvsnd_t* rvsnd = 0;
 #define RVSND_DEVTYPE_MIXER         2
 #define RVSND_DEVTYPE_MIDI_OUT      3
 #define RVSND_DEVTYPE_MIDI_IN       4
-#define RVSND_DEVTYPE_AUDIO_OUT     5
-#define RVSND_DEVTYPE_AUDIO_IN      6
+#define RVSND_DEVTYPE_PCM_OUT       5
+#define RVSND_DEVTYPE_PCM_IN        6
 
 #define RVSND_DEVTYPE_MIN   RVSND_DEVTYPE_CHIP
-#define RVSND_DEVTYPE_MAX   RVSND_DEVTYPE_AUDIO_IN
+#define RVSND_DEVTYPE_MAX   RVSND_DEVTYPE_PCM_IN
 
 static const char* devtypes[] = {
     "<none>",
@@ -45,8 +45,8 @@ static const char* devtypes[] = {
     "mixer",
     "midi-out",
     "midi-in",
-    "audio-out",
-    "audio-in"
+    "pcm-out",
+    "pcm-in"
 };
 
 /* ------------------------------------------------------------------- */

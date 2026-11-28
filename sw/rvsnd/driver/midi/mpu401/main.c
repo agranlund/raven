@@ -19,6 +19,14 @@
 
 #include "driver.h"
 
+rvdriver_info_t drvinfo = {
+    "mpu401.rvs",
+    "MPU401 ISA Midi",
+    0x0001,
+    DRVAPI_VERSION,
+    0,
+};
+
 static isa_t* bus = 0;
 static uint16_t mpu401_port = 0;
 
@@ -109,16 +117,14 @@ static int32_t cdecl midirx_rx(void) { return (uint32_t)mpu401_ReadData(); }
 
 static const char* dnames[] = {"MPU401", 0};
 static rvdev_miditx_t txdev = {
-    RVDEV_MIDI_OUT, 0, 0,
-    dnames,
+    &drvinfo, RVDEV_MIDI_OUT, 0, 0, dnames,
     0, 0,
     miditx_st,
     miditx_tx
 };
 
 static rvdev_midirx_t rxdev = {
-    RVDEV_MIDI_IN, 0, 0,
-    dnames,
+    &drvinfo, RVDEV_MIDI_IN, 0, 0, dnames,
     0, 0,
     midirx_st,
     midirx_rx 

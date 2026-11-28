@@ -23,9 +23,74 @@
 #include <stdint.h>
 
 #include "../../lib/ini.h"
+#include "rvsnd/core/pcmtypes.h"
 
 #define ISA_EXCLUDE_LIB
 #include "../../isa/isa.h"
+
+#define DRVAPI_VERSION  0x0001
+
+
+/* ------------------------------------------------ */
+/* device types                                     */
+/* ------------------------------------------------ */
+typedef enum {
+    RVDEV_NONE = 0,
+    RVDEV_RAW,
+    RVDEV_MIXER,
+    RVDEV_MIDI_OUT,
+    RVDEV_MIDI_IN,
+    RVDEV_PCM_OUT,
+    RVDEV_PCM_IN,
+    RVDEV_NUMTYPES,
+} rvdev_e;
+
+#define rvdev_cast(t,p)  ((t*)(((uint32_t)(p))))
+#define rvdev_base(p)    rvdev_cast(rvdev_t,p)
+
+
+/* ------------------------------------------------ */
+/* driver header                                    */
+/* ------------------------------------------------ */
+typedef struct {
+    const char* driver_name;
+    const char* driver_desc;
+    uint16_t driver_version;
+    uint16_t drvapi_version;
+    void* internal;
+} rvdriver_info_t;
+
+/* ------------------------------------------------ */
+/* common device header                             */
+/* ------------------------------------------------ */
+#define RVDEV_COMMON \
+    rvdriver_info_t* drv; \
+    uint32_t type; \
+    uint32_t flags; \
+    uint32_t addr; \
+    const char** names; \
+    bool (*open)(void); \
+    void (*close)(void);
+
+typedef struct _rvdev_t {
+    RVDEV_COMMON
+} rvdev_t;
+
+
+/* ------------------------------------------------ */
+/* raw device                                       */
+/* ------------------------------------------------ */
+typedef struct _rvdev_raw_t { RVDEV_COMMON
+    void        (*wrb)(uint16_t reg, uint16_t data);
+    void        (*wrw)(uint16_t reg, uint16_t data);
+    uint16_t    (*rdb)(uint16_t reg);
+    uint16_t    (*rdw)(uint16_t reg);
+} rvdev_raw_t;
+
+
+/* ------------------------------------------------ */
+/* mixer device                                     */
+/* ------------------------------------------------ */
 
 #define RVMIX_XBIOS_MASTER      12
 #define RVMIX_XBIOS_MIC         14
@@ -34,46 +99,9 @@
 #define RVMIX_XBIOS_CD          20
 #define RVMIX_XBIOS_TV          22
 #define RVMIX_XBIOS_AUX         24
-#define RVMIX_XBIOS_PCM         26  /* this is a new fabrication */
+#define RVMIX_XBIOS_PCM         26 /* falcon dac */
+#define RVMIX_XBIOS_ADC         RVMIX_XBIOS_MIC
 
-typedef enum {
-    RVDEV_NONE = 0,
-    RVDEV_RAW,
-    RVDEV_MIXER,
-    RVDEV_MIDI_OUT,
-    RVDEV_MIDI_IN,
-    RVDEV_AUDIO_OUT,
-    RVDEV_AUDIO_IN,
-    RVDEV_NUMTYPES,
-} rvdev_e;
-
-
-#define rvdev_cast(t,p)  ((t*)(((uint32_t)(p))))
-#define rvdev_base(p)    rvdev_cast(rvdev_t,p)
-
-/* device header */
-#define RVDEV_COMMON \
-    uint32_t type; \
-    uint32_t version; \
-    uint32_t addr; \
-    const char** names; \
-    bool (*start)(void); \
-    void (*stop)(void);
-
-/* base */
-typedef struct _rvdev_t {
-    RVDEV_COMMON
-} rvdev_t;
-
-/* raw device */
-typedef struct _rvdev_raw_t { RVDEV_COMMON
-    void        (*wrb)(uint16_t reg, uint16_t data);
-    void        (*wrw)(uint16_t reg, uint16_t data);
-    uint16_t    (*rdb)(uint16_t reg);
-    uint16_t    (*rdw)(uint16_t reg);
-} rvdev_raw_t;
-
-/* mixer device */
 typedef struct {
     const char* name;
     uint16_t    id;
@@ -87,20 +115,41 @@ typedef struct _rvdev_mix_t { RVDEV_COMMON
     rvmixctrl_t*    ctrls;
 } rvdev_mix_t;
 
-/* midi out device */
+
+/* ------------------------------------------------ */
+/* midi out device                                  */
+/* ------------------------------------------------ */
 typedef struct _rvdev_miditx_t { RVDEV_COMMON
     int32_t     cdecl (*st)(void);          /* bcostat */
     void        cdecl (*tx)(uint32_t);      /* bconout */
 } rvdev_miditx_t;
 
-/* midi in device */
+
+/* ------------------------------------------------ */
+/* midi in device                                   */
+/* ------------------------------------------------ */
 typedef struct _rvdev_midirx_t { RVDEV_COMMON
     int32_t     cdecl (*st)(void);          /* bconstat */
     int32_t     cdecl (*rx)(void);          /* bconin   */
 } rvdev_midirx_t;
 
 
-/* driver api */
+/* ------------------------------------------------ */
+/* pcm out device                                   */
+/* ------------------------------------------------ */
+#define RVPCM_FLAG_TIMERA       (1<<0)
+
+typedef struct _rvdev_pcmtx_t { RVDEV_COMMON
+    bool        (*stream)(pcm_stream_t* stream);
+    void        (*start)(void);
+    void        (*stop)(void);
+    void        (*update)(void);
+} rvdev_pcmtx_t;
+
+
+/* ------------------------------------------------ */
+/* driver api                                       */
+/* ------------------------------------------------ */
 typedef struct {
     /* info */
     bool        (*getcookie)(const char*, uint32_t*);
@@ -108,7 +157,7 @@ typedef struct {
     uint32_t    c_cpu;
     uint32_t    c_mint;
     uint32_t    c_magx;
-    uint32_t    machine;
+    uint32_t    c_snd;
     /* busses */
     isa_t*      isa;
     /* inifile */
@@ -120,8 +169,6 @@ typedef struct {
     rvdev_t*    (*retrieve)(uint32_t type, const char* name);
     /* system */
     void        (*delayus)(uint32_t);
-    uint16_t    (*irq_disable)(void);
-    void        (*irq_enable)(uint16_t);
     /* debug */
     void        (*dprintf)(const char*, ...);
     void        (*printf)(const char*, ...);
@@ -138,7 +185,7 @@ typedef struct {
     void*       (*malloc)(uint32_t);
     void*       (*realloc)(void*, uint32_t);
     void        (*memset)(void*, uint8_t, uint32_t);
-    void        (*memcpy)(void*, void*, uint32_t);
+    void        (*memcpy)(void*, const void*, uint32_t);
     int32_t     (*memcmp)(const void*, const void*, uint32_t);
 } rvsnd_driver_api_t;
 

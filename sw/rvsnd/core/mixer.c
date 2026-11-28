@@ -217,7 +217,7 @@ static rvmixctrl_t sysdctrls[] = {
 static void sysdset(uint16_t idx, uint16_t data) { mixer_SetXbiosValue(idx, data); }
 static uint16_t sysdget(uint16_t idx) { return mixer_GetXbiosValue(idx); }
 static const char* sysdnames[] = { "System", "sys", "xbios", 0 };
-static const rvdev_mix_t sysdev = { RVDEV_MIXER, 0, 0, sysdnames, 0, 0, sysdset, sysdget, sysdctrls};
+static const rvdev_mix_t sysdev = { 0, RVDEV_MIXER, 0, 0, sysdnames, 0, 0, sysdset, sysdget, sysdctrls};
 
 bool mixer_Init(void) {
     /* add system mixer */
@@ -226,11 +226,13 @@ bool mixer_Init(void) {
 }
 
 void mixer_debuglist(void) {
+#if DEBUG    
     uint16_t i;
     for (i=0; i<num_mixctrl; i++) {
         mixer_ctr_t* ctr = &mix_ctrs[i];
         dprintf(("%04x: %s:%s : %d\n", ctr->id, ctr->dev->names[0], ctr->ctr->name, mixer_GetValue(ctr)));
     }
+#endif    
 }
 
 void mixer_Setup(void) {
