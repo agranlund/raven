@@ -1,6 +1,23 @@
 Raven 68060
 Hardware and software binary release
 
+261129:
+  rom:
+    - monitor: disassembler shows hex rather than decimals
+    - emutos: panic messages goes to raven uart
+  isa_bios:
+    - isa interrupts fix
+  rvsnd:
+    - Falcon sound xbios support
+      drivers:
+        Gravis Ultrasound (GF1, Interwave)
+        OPL3-SAx (YMF715/8/9)
+        Audiodrive ES1868/9
+        Soundblaster
+  software:
+    - fat32: fix crash on plain 68000
+    - fat32: bumped max number of open files
+
 261111:
   rvnova:
 	- fixed bug in svga drivers v_bar hw accel
