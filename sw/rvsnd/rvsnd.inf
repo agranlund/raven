@@ -29,7 +29,7 @@ in  = raven     # null, raven, mpu401
 out = raven     # null, raven, mpu401, opl
 
 [pcm]
-max_freq = 25000
+max_freq = 25033
 in  = x
 out = *         # x, null, sb, gus
 
