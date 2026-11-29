@@ -1,6 +1,11 @@
 Raven 68060
 Hardware and software binary release
 
+261129b:
+  rvsnd:
+    - 16bit stereo support for GUS-AMD, OPL3SAX, ES186X
+    - added options for this in rvsnd.inf
+  
 261129:
   rom:
     - monitor: disassembler shows hex rather than decimals
