@@ -67,7 +67,6 @@ struct _pcm_stream_t {
     uint32_t    dst_wr;
     uint32_t    dst_size;
     uint32_t    dst_end;
-    uint32_t    underruns;
 
     bool        cb_loop;
 };

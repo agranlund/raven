@@ -97,8 +97,7 @@ static rvdev_pcmtx_t nulldev = {
 #define PCM_BUF_SIZE   8192UL
 #define PCM_BUF_ALIGN  256UL
 #define PCM_BUF_MIN    64UL
-/*#define PCM_BUF_TICKS  6UL*/
-#define PCM_BUF_TICKS  12UL
+#define PCM_BUF_TICKS  4UL
 
 static pcm_stream_t pcm_stream;
 static uint8_t pcm_buf[PCM_BUF_SIZE + PCM_BUF_ALIGN];
@@ -236,7 +235,6 @@ static void pcm_FillBuffer(pcm_stream_t* s) {
 
     if (used > s->dst_size) {
         uint32_t fm = (1UL << s->dst_shift) - 1;
-        s->underruns++;
         wr = (rd + fm) & ~fm;
         used = wr - rd;
     }
@@ -286,7 +284,6 @@ void pcm_Play(uint16_t fmt, uint32_t hz, void* beg, void* end, bool loop) {
     s->dst_chunk = 1;
     s->dst_rd = 0;
     s->dst_wr = 0;
-    s->underruns = 0;
 
     if (s->dst_hz > max_freq) {
         s->dst_hz = max_freq;

@@ -21,6 +21,8 @@
 #include "isa/isa.h"
 #include "sb.h"
 
+#define LIMIT_FREQ  25033
+
 /* -------------------------------------------------------------------- */
 /* CT1335 mixer : Soundblaster                                          */
 /* -------------------------------------------------------------------- */
@@ -164,6 +166,11 @@ static bool pcmtx_stream(pcm_stream_t* stream) {
     if (stream) {
         stream->dst_chunk = 1;
         stream->dst_fmt = 0;    /* 8bit mono only */
+#ifdef LIMIT_FREQ        
+        if (stream->dst_hz > LIMIT_FREQ) {
+            stream->dst_hz = LIMIT_FREQ;
+        }
+#endif
         stream->dst_hz = timerA_Calc(stream->dst_hz);
         sb_irq_prepare((uint32_t*)&(stream->dst_buf), (uint8_t*)(sb.base + 0xC));
     }

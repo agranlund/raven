@@ -49,22 +49,26 @@ static volatile uint8_t* ess_base;
 static volatile uint8_t* ess_stat;
 static volatile uint8_t* ess_pio;
 
-static void ess_wrbuf_wait_ready(void) {
-    while(1) {
-        /* todo: detect timeout */
+#define ESS_WAIT_TIMEOUT    0xFFFFU
+
+static bool ess_wrbuf_wait_ready(void) {
+    uint16_t i = ESS_WAIT_TIMEOUT;
+    while(i--) {
         if ((ess_base[ESS_REG_WRBUF] & (1<<7)) == 0) {
-            break;
+            return true;
         }
     }
+    return false;
 }
 
-static void ess_rdbuf_wait_ready(void) {
-    while(1) {
-        /* todo: detect timeout */
+static bool ess_rdbuf_wait_ready(void) {
+    uint16_t i = ESS_WAIT_TIMEOUT;
+    while(i--) {
         if ((ess_base[ESS_REG_RDSTAT] & (1<<7)) != 0) {
-            break;
+            return true;
         }
     }
+    return false;
 }
 
 static void ess_extcmd(uint8_t data) {
@@ -231,7 +235,6 @@ bool ess_init_mixer(rvdev_mix_t* out, bool midivol_auxb) {
 /* -------------------------------------------------------------------- */
 
 static pcm_stream_t* streamtx;
-static uint8_t silence;
 
 static uint16_t ess_calculate_samplerate(uint16_t freq, uint8_t* rate_divisor, uint8_t* filter_divisor) {
     uint8_t fastclock = (freq > 22222U) ? 0x80 : 0x00;
@@ -280,7 +283,7 @@ static void ess_irq(void) {
             } while (--i);
             s->dst_rd = rd + 128;
         } else {
-            uint8_t v = silence;
+            uint8_t v = 0x00;
             do {
                 *pio = v;
                 *pio = v;
@@ -314,6 +317,25 @@ static void irq_detach(void) {
     setsr(sr);
 }
 
+static const uint8_t pcmtx_initseqs[8 * 8] = {
+    0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD0, 0x02, 0x00, /* mono,  8bit, unsigned */
+    0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD4, 0x02, 0x00, /* mono, 16bit, unsigned */
+    0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x98, 0x01, 0x00, /* ster,  8bit, unsigned */
+    0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x9C, 0x01, 0x00, /* ster, 16bit, unsigned */
+    0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF0, 0x02, 0x00, /* mono,  8bit, signed */
+    0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF4, 0x02, 0x00, /* mono, 16bit, signed */
+    0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xB8, 0x01, 0x00, /* ster,  8bit, signed */
+    0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xBC, 0x01, 0x00, /* ster, 16bit, signed */
+};
+
+static const uint8_t* pcmtx_initseq = pcmtx_initseqs;
+
+static void pcmtx_initdac(void) {
+    ess_extreg_write(pcmtx_initseq[0], pcmtx_initseq[1]);
+    ess_extreg_write(pcmtx_initseq[2], pcmtx_initseq[3]);
+    ess_extreg_write(pcmtx_initseq[4], pcmtx_initseq[5]);
+}
+
 static void pcmtx_stop(void) {
     uint8_t d;
     uint16_t sr = setsr(0x2700);
@@ -332,13 +354,27 @@ static void pcmtx_start(void) {
     uint16_t sr = setsr(0x2700);
     dprintf(("ess_pcmtx_start\n"));
 
+    /* clear fifo */
+    ess_base[0x6] = 0x02;
+    d = ess_base[0x6];
+    ess_base[0x6] = 0x00;
+
+    /* B6,B7: reinit dac so it starts on a sample boundary */
+    pcmtx_initdac();
+
     /* enable dma/fifo */
     d = ess_extreg_read(0xB8);
     ess_extreg_write(0xB8, d | (1 << 0));
 
+    /* wait for fifo ready to accept writes */
+    i = 16;
+    while (i-- && !(ess_extreg_read(0xB8) & (1 << 0))) {
+    }
+
     /* prime fifo */
-    for (i=0; i<256; i++) {
-        *ess_pio = silence;
+    i = 256;
+    while (i--) {
+        *ess_pio = 0x00;
     }
 
     /* clear ess irq */
@@ -355,9 +391,10 @@ static bool pcmtx_stream(pcm_stream_t* stream) {
         uint8_t rate_divider, filter_divider, d;
 
         stream->dst_chunk = 128;
-        stream->dst_fmt = (stream->src_fmt & RVPCM_FMT_SIGNED);
-        silence = (stream->dst_fmt & RVPCM_FMT_SIGNED) ? 0x00 : 0x80;
+        stream->dst_fmt |= RVPCM_FMT_SIGNED;
+        stream->dst_fmt |= RVPCM_FMT_INTEL;
         stream->dst_hz = ess_calculate_samplerate(stream->dst_hz, &rate_divider, &filter_divider);
+        pcmtx_initseq = &pcmtx_initseqs[(stream->dst_fmt & 7) * 8];
 
         /* C6: enable extended */
         ess_extcmd(0xC6);
@@ -367,12 +404,7 @@ static bool pcmtx_stream(pcm_stream_t* stream) {
 
         /* A8: stereo setting */
         d = ess_extreg_read(0xA8);
-        if (stream->dst_fmt & RVPCM_FMT_STEREO) {
-            ess_extreg_write(0xA8, (d & 0xFC) | (0 << 1));
-        } else {
-            ess_extreg_write(0xA8, (d & 0xFC) | (1 << 1));
-        }
-        d = ess_extreg_read(0xA8);
+        ess_extreg_write(0xA8, (d & 0xFC) | pcmtx_initseq[6]);
 
         /* A1: sample rate */
         ess_extreg_write(0xA1, rate_divider);
@@ -384,23 +416,7 @@ static bool pcmtx_stream(pcm_stream_t* stream) {
         /* no need in continous mode */
 
         /* B6,B7: playback mode */
-        {
-            const uint8_t dma_initseq[8 * 8] = {
-                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD0, 0x00, 0x00, /* mono,  8bit, unsigned */
-                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0xD4, 0x00, 0x00, /* mono, 16bit, unsigned */
-                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x98, 0x00, 0x00, /* ster,  8bit, unsigned */
-                0xB6, 0x80, 0xB7, 0x51, 0xB7, 0x9C, 0x00, 0x00, /* ster, 16bit, unsigned */
-                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF0, 0x00, 0x00, /* mono,  8bit, signed */
-                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xF4, 0x00, 0x00, /* mono, 16bit, signed */
-                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xB8, 0x00, 0x00, /* ster,  8bit, signed */
-                0xB6, 0x00, 0xB7, 0x71, 0xB7, 0xBC, 0x00, 0x00, /* ster, 16bit, signed */
-            };
-
-            const uint8_t* seq = &dma_initseq[(stream->dst_fmt & 7) * 8];
-            ess_extreg_write(seq[0], seq[1]);
-            ess_extreg_write(seq[2], seq[3]);
-            ess_extreg_write(seq[4], seq[5]);
-        }
+        pcmtx_initdac();
 
         /* B1: irq */
         ess_extreg_write(0xB1, 0x00 | (1<<5)); /* bit5:1 = fifo half-empty irq */

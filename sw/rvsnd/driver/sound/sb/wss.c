@@ -272,21 +272,35 @@ static bool pcmtx_stream(pcm_stream_t* stream) {
     streamtx = stream;
     if (stream) {
         uint8_t rate;
+        uint8_t fmt;
+
         stream->dst_chunk = 1;
-        stream->dst_fmt = 0;    /* 8bit unsigned mono */
+        if (stream->dst_fmt & RVPCM_FMT_16BIT) {
+            stream->dst_fmt |= RVPCM_FMT_SIGNED;
+            stream->dst_fmt |= RVPCM_FMT_INTEL;
+            fmt = 0x40;
+        } else {
+            stream->dst_fmt &= ~RVPCM_FMT_SIGNED;
+            fmt = 0x00;
+        }
+        if (stream->dst_fmt & RVPCM_FMT_STEREO) {
+            fmt |= 0x10;
+        }
+
         stream->dst_hz = wss_calc_rate(stream->dst_hz, &rate);
         timerA_Calc(stream->dst_hz >> 3);
 
         /* mode change: I8 format + rate, I9 pio playback */
         wss_wait_init();
         wss.base[WSS_REG_INDEX] = 0x40 | 0x08;
-        wss.base[WSS_REG_DATA] = 0x00 | rate;
+        wss.base[WSS_REG_DATA] = fmt | rate;
         wss_wait_init();
         wss.base[WSS_REG_INDEX] = 0x40 | 0x09;
         wss.base[WSS_REG_DATA] = 0x40;
         wss.base[WSS_REG_INDEX] = 0x00;
         wss_wait_init();
-        wss_wait_calibration();    }
+        wss_wait_calibration();
+    }
     setsr(sr);
     return true;
 }
