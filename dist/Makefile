@@ -227,7 +227,9 @@ copysw:
 	$(COPY) $(ROOTDIR)/sw/tools/ymodem/ymodem.tos $(SWDIR_TOOLS)/ymodem/
 	$(COPY) $(ROOTDIR)/sw/tools/ymodem/readme.txt $(SWDIR_TOOLS)/ymodem/
 
-	$(COPY) $(ROOTDIR)/sw/tools/bmp2img/bmp2img.tos $(SWDIR_TOOLS)/
+	$(MKDIR) $(SWDIR_TOOLS)/bmp2img
+	$(COPY) $(ROOTDIR)/sw/tools/bmp2img/bmp2img.tos $(SWDIR_TOOLS)/bmp2img/
+	$(COPY) $(ROOTDIR)/sw/tools/bmp2img/readme.txt $(SWDIR_TOOLS)/bmp2img/
 
 
 	# --------------------------------------------------
