@@ -1,9 +1,7 @@
 Raven 68060
 Hardware and software binary release
 
-261129b:
+xxxxxx:
 
-  rvsnd:
-    - 16bit stereo support for GUS-AMD, OPL3SAX, ES186X
-    - added options for this in rvsnd.inf
-  
+  software:
+    - bmp2img: convert bmp -> ximg for Thing desktop wallpaper
