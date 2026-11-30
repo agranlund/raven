@@ -1,7 +1,7 @@
 NAME = bmp2img
 
 BIN = $(NAME).tos
-PRJ = $(NAME).prj
+PRJ = purec.prj
 
 INSTALL_ROOT = c:/tools
 INSTALL_BINS = $(BIN)
