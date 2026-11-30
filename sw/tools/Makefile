@@ -1,5 +1,6 @@
 
 FOLDERS = \
+	bmp2img \
 	cacheoff \
 	cacheon \
 	dsp \
@@ -12,7 +13,6 @@ FOLDERS = \
 	patch_xc \
 	resetnvm \
 	serial.cpx \
-	bmp2img \
 	uiptools \
 	ymodem \
 	#
