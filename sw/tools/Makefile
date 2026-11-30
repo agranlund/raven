@@ -13,7 +13,6 @@ FOLDERS = \
 	resetnvm \
 	serial.cpx \
 	bmp2img \
-	thingpal \
 	uiptools \
 	ymodem \
 	#
