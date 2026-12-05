@@ -2,6 +2,7 @@
 
 |||
 |------|----------|
+|`bmp2img`|Converter for Thing desktop wallpaper|
 |`cacheoff`|Disable CPU caches|
 |`cacheon`|Enable CPU caches|
 |`eiffel/`|Eiffel control software|
