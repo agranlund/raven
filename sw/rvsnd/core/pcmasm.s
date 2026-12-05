@@ -18,6 +18,10 @@
 ;-------------------------------------------------------------------------------
 
 
+; todo: linear-interpolation versions of all the converters.
+;       nn vs li picked by setting in rvsnd.inf where
+;       default should probably be li
+
     .text
 
     .export pcm_InstallTimerC
