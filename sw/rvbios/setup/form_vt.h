@@ -36,15 +36,15 @@ enum vt_colors_e {
 	COL_DARKBLUE, COL_DARKPINK, COL_DARKLIGHTBLUE, COL_BLACK
 };
 
-#define COL_BANNER_FG   COL_WHITE
-#define COL_BANNER_BG   COL_BLACK
-#define COL_MENU_FG	    COL_WHITE
-#define COL_MENU_BG     COL_BLACK
-#define COL_MENU_FG_SEL COL_BLACK
-#define COL_MENU_BG_SEL COL_WHITE
-#define COL_FORM_TITLE  COL_WHITE
-#define COL_FORM_FG     COL_BLACK
-#define COL_FORM_BG     COL_WHITE
+enum vt_attr_e {
+	VT_NORMAL=0, VT_INVERSE
+};
+
+#define COL_SCREEN      VT_NORMAL
+#define COL_BANNER      VT_INVERSE
+#define COL_MENU        VT_INVERSE
+#define COL_MENU_SEL    VT_NORMAL
+#define COL_FORM        VT_NORMAL
 
 /* Form flag */
 enum {
@@ -116,8 +116,9 @@ typedef void (*setting_updown_t)(int dir);
 void vt_init(int x, int y, int w, int h);
 
 void vt_setCursorPos(int x,int y);
-void vt_setBgColor(int col);
-void vt_setFgColor(int col);
+void vt_setColor(int attr);
+void vt_setPenColors(int fg, int bg);
+void vt_fill(int x, int y, int n);
 
 /* Read string max 16 chars */
 const char *vt_readString(void);

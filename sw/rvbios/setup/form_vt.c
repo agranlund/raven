@@ -20,6 +20,7 @@
 */
 
 #include <mint/osbind.h>
+#include <linea.h>
 #include "form_vt.h"
 #include "misc.h"
 
@@ -60,22 +61,41 @@ void vt_setCursorPos(int x,int y)
 	Cconws(vtStr);
 }
 
-void vt_setBgColor(int col)
+/* ESC b/c: ignored by TOS 4.0x VDI at <= 16 planes */
+void vt_setPenColors(int fg, int bg)
 {
+	Cconws(REV_OFF);
 	vtStr[0]=27;
-	vtStr[1]='c';
-	vtStr[2]=col;
+	vtStr[1]='b';
+	vtStr[2]=fg;
 	vtStr[3]=0;
+	Cconws(vtStr);
+	vtStr[1]='c';
+	vtStr[2]=bg;
 	Cconws(vtStr);
 }
 
-void vt_setFgColor(int col)
+/* black on white, inverse via reverse video */
+void vt_setColor(int attr)
 {
-	vtStr[0]=27;
-	vtStr[1]='b';
-	vtStr[2]=col;
-	vtStr[3]=0;
-	Cconws(vtStr);
+	vt_setPenColors(COL_BLACK, COL_WHITE);
+	if (attr == VT_INVERSE) {
+		Cconws(REV_ON);
+	}
+}
+
+/* erase ignores reverse video, so paint with spaces */
+void vt_fill(int x, int y, int n)
+{
+	int wrap = Vdiesc->v_stat_0 & 8;
+	vt_setCursorPos(x, y);
+	Cconws(WRAP_OFF);
+	while (n-- > 0) {
+		Cconout(' ');
+	}
+	if (wrap) {
+		Cconws(WRAP_ON);
+	}
 }
 
 const char *vt_readString(void)
@@ -112,7 +132,7 @@ void vt_clearForm(void)
 {
 	int i;
 
-	vt_setBgColor(COL_FORM_BG);
+	vt_setColor(COL_FORM);
 	for (i=0; i<FORM_H; i++) {
 		vt_setCursorPos(FORM_X,FORM_Y+i);
 		Cconws(DEL_EOL);
@@ -122,7 +142,7 @@ void vt_clearForm(void)
 void vt_displayForm_idx(form_t *form, int start, int count)
 {
 	int i=0;
-	vt_setBgColor(COL_FORM_BG);
+	vt_setColor(COL_FORM);
 	while (form->flag != FORM_END)
 	{
 		if ((i>=start) && (i<start+count))
@@ -130,19 +150,16 @@ void vt_displayForm_idx(form_t *form, int start, int count)
 			switch (form->flag)
 			{
 				case FORM_TITLE:
-					vt_setFgColor(COL_FORM_TITLE);
 					vt_setCursorPos(FORM_X+form->posx, FORM_Y+form->posy);
 					Cconws(form->text);
 					break;
 
 				case FORM_FOOTER:
-					vt_setFgColor(COL_FORM_FG);
 					vt_setCursorPos(FORM_X+form->posx, FORM_Y+FORM_H-1-form->posy);
 					Cconws(form->text);
 					break;
 
 				case FORM_TEXT:
-					vt_setFgColor(COL_FORM_FG);
 					vt_setCursorPos(FORM_X+form->posx, FORM_Y+form->posy);
 					Cconws(form->text);
 					break;
@@ -287,8 +304,7 @@ static void vt_setting_display(int selected, int reverse_video)
 
 void vt_setting_clear(void)
 {
-	vt_setBgColor(COL_FORM_BG);
-	vt_setFgColor(COL_FORM_FG);
+	vt_setColor(COL_FORM);
 	if (vt_prev_selected>=0) {
 		vt_setting_display(vt_prev_selected, 0);
     }
@@ -296,8 +312,7 @@ void vt_setting_clear(void)
 
 void vt_setting_show(void)
 {
-	vt_setBgColor(COL_FORM_BG);
-	vt_setFgColor(COL_FORM_FG);
+	vt_setColor(COL_FORM);
 	if ((vt_prev_selected>=0) && (vt_prev_selected!=vt_selected)) {
 		vt_setting_display(vt_prev_selected, 0);
 	}

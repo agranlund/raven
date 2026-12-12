@@ -50,8 +50,6 @@
 
 #define SETUP_ONLY          0
 
-
-
 /*----------------------------------------
 	Globals
 ----------------------------------------*/
@@ -153,64 +151,66 @@ void bootscreen(void)
 {
 	int p,i,j,k;
     uint16_t* logoHdr = (uint16_t*)logo_bin;
-    uint32_t logo_w = (uint32_t)logoHdr[3];
-    uint32_t logo_h = (uint32_t)logoHdr[4];
-    int16_t logo_p  = logoHdr[5];
-	uint8_t* logo = (uint8_t*)(&logo_bin[64]);
-
-    const uint32_t logo_x = (logo_w < (640 >> 3)) ? ((320 - (logo_w << 2)) >> 3) : 0;
-    const uint32_t logo_y = (logo_h < 480) ? (240 - (logo_h >> 1)) : 0;
-
     uint32_t vram_w = (uint32_t)Vdiesc->bytes_lin;
+	uint8_t* logo = (uint8_t*)(&logo_bin[64]);
+	uint32_t bgcol = (logo[1] & (1<<7)) ? 0xffffffffUL : 0UL;
 
-    /* todo: get background color from logo header data */
-    if ((logo[1] & (1<<7)) == 0) {
-        vt_setFgColor(COL_BLACK);
-    	vt_setBgColor(COL_WHITE);
-    } else {
-        vt_setFgColor(COL_WHITE);
-    	vt_setBgColor(COL_BLACK);
-    }
+	/* clear screen */
+	/* todo: get background color from logo header data */
+	{
+		uint32_t* vram = (uint32_t*)Physbase();
+		p = (int) (((uint32_t)vram_w * Vdiesc->v_rez_vt) >> 2);
+		vga_WriteReg(0x3c4, 0x02, 0x02);
+		for (i = 0; i < p; i++) {
+			*vram++ = bgcol;
+		}
+	}
 
-    Cconws(C_OFF);
-	Cconws(CLEAR_HOME "\r\n");
+	/* draw logo */
+	{
+		uint32_t logo_w = (uint32_t)logoHdr[3];
+		uint32_t logo_h = (uint32_t)logoHdr[4];
+		int16_t logo_p  = logoHdr[5];
+
+		const uint32_t logo_x = (logo_w < (640 >> 3)) ? ((320 - (logo_w << 2)) >> 3) : 0;
+		const uint32_t logo_y = (logo_h < 480) ? (240 - (logo_h >> 1)) : 0;
+
+		for (p=0; p<logo_p; p++) {
+			uint8_t* vram = (uint8_t*)Physbase();
+			vram += (logo_x + (logo_y * vram_w));
+			vga_WriteReg(0x3c4, 0x02, (1 << (p+1)));
+			for (i=0; i<logo_h-1; i++) {
+				for (j=0; j<logo_w; ) {
+					uint8_t ctrl = *logo++;
+					uint8_t runl = ctrl & 0x7f;
+					j += runl;
+					if (ctrl & 0x80) {
+						uint8_t data = *logo++;
+						for (k=0; k<runl; k++) {
+							*vram++ = data;
+						}
+					} else {
+						for (k=0; k<runl; k++) {
+							*vram++ = *logo++;
+						}
+					}
+				}
+				vram += (vram_w - logo_w);
+			}
+			logo = (uint8_t*)(&logo_bin[64]) + logoHdr[8+p];
+		}
+		vga_WriteReg(0x3c4, 0x02, 0x02);
+	}
+
+    vt_setColor(bgcol ? VT_INVERSE : VT_NORMAL);
     vt_setCursorPos(0, 7);
-
-    for (p=0; p<logo_p; p++) {
-        uint8_t* vram = (uint8_t*)Physbase();
-        vram += (logo_x + (logo_y * vram_w));
-		vga_WriteReg(0x3c4, 0x02, (1 << (p+1)));
-        for (i=0; i<logo_h-1; i++) {
-            for (j=0; j<logo_w; ) {
-                uint8_t ctrl = *logo++;
-                uint8_t runl = ctrl & 0x7f;
-                j += runl;
-                if (ctrl & 0x80) {
-                    uint8_t data = *logo++;
-                    for (k=0; k<runl; k++) {
-                        *vram++ = data;
-                    }
-                } else {
-                    for (k=0; k<runl; k++) {
-                        *vram++ = *logo++;
-                    }
-                }
-            }
-            vram += (vram_w - logo_w);
-        }
-		logo = (uint8_t*)(&logo_bin[64]) + logoHdr[8+p];
-    }
-	vga_WriteReg(0x3c4, 0x02, 0x02);
 }
 
 extern LINEA *Linea;
 extern VDIESC *Vdiesc;
 extern FONTS *Fonts;
 
-typedef struct
-{
-    bool changed;
-    FONT_HDR* font;
+typedef struct {
     short v_cel_ht;
     short v_cel_wr;
     short v_cel_mx;
@@ -327,12 +327,82 @@ int setup(void)
 	Main
 ----------------------------------------*/
 
+static void softload_rom(void) {
+	uint32_t* dst;
+	uint32_t log_addr;
+	uint32_t phys_addr;
+	uint32_t rom_size;
+	uint32_t ram_size;
+	int32_t fh = Fopen("c:\\raven\\tos.img", 0);
+	if (fh < 0) {
+		return;
+	}
+
+	/* size it up */
+	ram_size = 1024UL * 512;
+	rom_size = Fseek(0, fh, 2);
+	Fseek(0, fh, 0);
+	if (rom_size > ram_size) {
+		Fclose(fh);
+		return;
+	}
+
+	/* work out phys address */
+	log_addr = *((uint32_t*)0x5a4);	/* tt ramtop */
+	log_addr = (log_addr - ram_size) & 0xFFF00000UL; /* round to mb */
+	dst = raven()->mmu_GetPageDescriptor(log_addr);
+	phys_addr = 0xFFFFF000UL & *dst;
+
+	/* load image */
+	memset((void*)log_addr, 0xff, ram_size);
+	Fread(fh, rom_size, (void*)log_addr);
+
+	/* event horizon... */
+	ipl_set(0x0700);
+
+	/* init lowram */
+	*((uint32_t*)0) = *((uint32_t*)(log_addr+0));
+	*((uint32_t*)4) = *((uint32_t*)(log_addr+4));
+	for (dst=(uint32_t*)8; (uint32_t)dst<0x1000UL; dst++) {
+		*dst = 0;
+	}
+
+	/* map and go */
+	raven()->mmu_Map(0x00E00000UL, phys_addr, ram_size, 15UL);
+	raven()->mmu_Map(0xFFE00000UL, phys_addr, ram_size, 15UL);
+	raven()->mmu_Map(0x00E80000UL, phys_addr, ram_size, 15UL);
+	raven()->mmu_Map(0xFFE80000UL, phys_addr, ram_size, 15UL);
+	raven()->mmu_Invalid(log_addr, 1024UL * 1024);
+	raven()->mmu_Flush();
+	raven()->cache_Flush();
+	raven()->cache_Off();
+	((void(*)(void))0xE00000UL)();
+}
+
 static bool is_tsr_only(void) {
-    uint32_t tos = *((uint32_t*)0x4f2);     /* _sysbase */
-    if ( *((uint32_t*)(tos + 0x2c)) == 0x45544F53UL) {  /* 'ETOS' */
-        return false;
-    }
-    return true;
+
+	/* check logaddr */
+    uint32_t tos = *((uint32_t*)0x4f2); /* _sysbase */
+	tos = *((uint32_t*)(tos + 8));		/* os_beg */
+
+	if ((tos >= 0xE00000UL) && (tos < 0xF00000UL)) {
+		/* check physaddr against TOS entries in ROM */
+		rvtoc_t* toc = raven()->tocptr;
+		uint32_t* desc = raven()->mmu_GetPageDescriptor(tos);
+
+		if (toc && desc) {
+			for (tos = 0xFFFFF000UL & *desc; toc->id != 0; toc++) {
+				/* match against '*TOS' */
+				if ((toc->id & 0x00FFFFFFUL) == 0x00544F53UL) {
+					if ((tos >= toc->start) && (tos < (toc->start + toc->size))) {
+						return false;
+					}
+				}
+			}
+		}
+	}
+
+	return true;
 }
 
 long supermain()
@@ -354,6 +424,7 @@ long supermain()
         linea_init();
         font_get(&fnt_data_old);
         font_setsize(FONTSIZE_8x8);
+		Cconws(C_OFF);
         bootscreen();
     }
 
@@ -363,17 +434,20 @@ long supermain()
 	InstallCookies();
 #endif    
 
-
-    /* setup screen */
+	/* setup screen */
     if (!tsr_only) {
-        setup();
-        vt_setFgColor(COL_FG_TOS);
-        vt_setBgColor(COL_BG_TOS);
+		setup();
+		vt_setPenColors(COL_FG_TOS, COL_BG_TOS);
         Cconws(CLEAR_HOME "\r\n");
-        font_set(&fnt_data_old);
-        vt_setCursorPos(0, 0);
+		font_set(&fnt_data_old);
+		vt_setCursorPos(0, 0);
     } else {
 		bootscreen_off();
+	}
+
+	/* softload rom image */
+	if (!tsr_only) {
+		softload_rom();
 	}
 
 	return 1;
@@ -381,7 +455,7 @@ long supermain()
 
 long main() {
 	if (Supexec(supermain)) {
-		Ptermres(_PgmSize, 0);
+		Ptermres(_PgmSize + 1024, 0);
 	}
 	return 0;
 }

@@ -116,8 +116,7 @@ int setup_main(void)
 	MENU_Y = 1;
 
     /* init screen */
-	vt_setFgColor(COL_BLACK);
-	vt_setBgColor(COL_WHITE);
+	vt_setColor(COL_SCREEN);
 
     Cconws(C_OFF CLEAR_HOME);
 	display_banner();
@@ -193,8 +192,7 @@ int setup_main(void)
 
     /* restore screen */
 /*
-	vt_setFgColor(COL_BLACK);
-	vt_setBgColor(COL_WHITE);
+	vt_setColor(COL_SCREEN);
 	Cconws(CLEAR_HOME "\r\n");
 */
 
@@ -217,8 +215,7 @@ int setup_main(void)
 extern void font_setsize(uint16_t idx);
 void display_restore(void) {
     Cconws(C_OFF);
-	vt_setFgColor(COL_BLACK);
-	vt_setBgColor(COL_WHITE);
+	vt_setColor(COL_SCREEN);
     Cconws(CLEAR_HOME "\r\n");
     font_setsize(2);
     Cconws(CLEAR_HOME "\r\n");
@@ -232,34 +229,27 @@ void display_banner(void)
     int i;
 
     /* clear screen, cursor off */
-	vt_setFgColor(COL_BLACK);
-	vt_setBgColor(COL_WHITE);
+	vt_setColor(COL_SCREEN);
     Cconws(CLEAR_HOME C_OFF);
 
     /* top banner */
-	vt_setFgColor(COL_BANNER_FG);
-	vt_setBgColor(COL_BANNER_BG);
-    vt_setCursorPos(0, 0);
-    Cconws(DEL_EOL);
+	vt_setColor(COL_BANNER);
+    vt_fill(0, 0, SCR_W+1);
     /*
 	vt_setCursorPos((SCR_W-8)>>1,0);
 	Cconws("RAVEN060");
     */
 
     /* bottom banner */
-	vt_setFgColor(COL_BANNER_FG);
-	vt_setBgColor(COL_BANNER_BG);
-    for (i=STAT_Y; i<STAT_Y+STAT_H; i++) {
-        vt_setCursorPos(0, STAT_Y+i);
-        Cconws(DEL_EOL);
+	vt_setColor(COL_BANNER);
+    for (i=STAT_Y; i<=SCR_H; i++) {
+        vt_fill(0, i, SCR_W+1);
     }
 
     /* left banner */
-	vt_setFgColor(COL_MENU_FG);
-	vt_setBgColor(COL_MENU_BG);
+	vt_setColor(COL_MENU);
     for (i=1; i<STAT_Y; i++) {
-        vt_setCursorPos(FORM_X-1,i);
-        Cconws(DEL_BOL);
+        vt_fill(0, i, FORM_X);
     }
 }
 
@@ -269,14 +259,11 @@ void display_menu(void)
     for (i=0; i<NUM_MENU_ENTRIES; i++) {
         if (menu[i].form != &form_menu_empty) {
             if (i==menu_row) {
-                vt_setFgColor(COL_MENU_FG_SEL);
-                vt_setBgColor(COL_MENU_BG_SEL);
+                vt_setColor(COL_MENU_SEL);
             } else {
-                vt_setFgColor(COL_MENU_FG);
-                vt_setBgColor(COL_MENU_BG);
+                vt_setColor(COL_MENU);
             }
-            vt_setCursorPos(FORM_X-1,MENU_Y+i);
-            Cconws(DEL_BOL);
+            vt_fill(0, MENU_Y+i, FORM_X);
             vt_setCursorPos(MENU_X,MENU_Y+i);
             Cconws(menu[i].name);
         }
@@ -285,31 +272,29 @@ void display_menu(void)
 
 void display_status(void)
 {
-	vt_setFgColor(COL_BANNER_FG);
-	vt_setBgColor(COL_BANNER_BG);
-	vt_setCursorPos(0,STAT_Y);
-    Cconws(DEL_EOL);
+	vt_setColor(COL_BANNER);
+	vt_fill(0, STAT_Y, SCR_W+1);
 	vt_setCursorPos(STAT_X,STAT_Y);
 	switch(setup_state) {
 		case STATE_MENU:
-			Cconws(CLEAR_DOWN "ARROWS: Navigate, ENTER: Select");
+			Cconws("ARROWS: Navigate, ENTER: Select");
 			vt_setCursorPos(SCR_W-10, STAT_Y);
 			Cconws("F10: Exit");
 			break;
 		case STATE_FORM_SELECT:
-			Cconws(CLEAR_DOWN "ARROWS: Navigate, ENTER: Select, ESC: Menu");
+			Cconws("ARROWS: Navigate, ENTER: Select, ESC: Menu");
 			vt_setCursorPos(SCR_W-10, STAT_Y);
 			Cconws("F10: Exit");
 			break;
 		case STATE_FORM_INPUT:
-			Cconws(CLEAR_DOWN "Enter new value: ");
+			Cconws("Enter new value: ");
 			break;
 		case STATE_FORM_LIST:
-			Cconws(CLEAR_DOWN "Select new value: ");
+			Cconws("Select new value: ");
 			vt_setting_listPrint();
 			break;
 		case STATE_FORM_UPDOWN:
-			Cconws(CLEAR_DOWN "Select new value: ");
+			Cconws("Select new value: ");
 			vt_setting_updown(SETTING_DIR_PRINT);
 			break;
 	}

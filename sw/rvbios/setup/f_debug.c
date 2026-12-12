@@ -165,8 +165,7 @@ void funcStartTerminal(void) {
 	}
 	if (dnum >= 2) {
 		font_setsize(1);
-		vt_setFgColor(COL_BLACK);
-		vt_setBgColor(COL_WHITE);
+		vt_setColor(COL_SCREEN);
 		Cconws(CLEAR_HOME "\r\n");
 		Cconws(C_ON);
 		Pexec(0, fname, "", "");
@@ -179,8 +178,7 @@ void funcStartMonitor(int16_t screen) {
     Cconws(CLEAR_HOME "\r\n");
     if (screen) {
         font_setsize(1);
-        vt_setFgColor(COL_BLACK);
-        vt_setBgColor(COL_WHITE);
+        vt_setColor(COL_SCREEN);
         Cconws(CLEAR_HOME "\r\n");
         Cconws(C_ON);
         mon_getc_old = *(raven()->mon_fgetchar);
