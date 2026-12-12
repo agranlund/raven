@@ -23,6 +23,7 @@ bool ta_init();
 void *ta_alloc(size_t num);
 void *ta_calloc(size_t num, size_t size);
 bool ta_free(void *ptr);
+bool ta_shrink(void *ptr, size_t num);
 
 size_t ta_num_free();
 size_t ta_num_used();

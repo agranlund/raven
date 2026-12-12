@@ -17,6 +17,10 @@
 
 static uint8_t ram[1024*1024*16];
 static uint32_t pd;
+
+/* Below the tinyalloc heap at 0x8000 */
+#define SYS_PD_ADDR     0x00007000
+#define PTERM0_ADDR     0x00006f00
 #if defined(_MSC_VER) || defined(WIN32)
 #include <windows.h>
 LARGE_INTEGER performancecounter_frequency;
@@ -24,7 +28,7 @@ LARGE_INTEGER performancecounter_frequency;
 
 uint32_t cpu_init(int argc, char **argv, char **envp)
 {
-    pd = 0x00008000; /* System basepage */
+    pd = SYS_PD_ADDR; /* System basepage */
 
     m68k_init();
     m68k_set_cpu_type(M68K_CPU_TYPE_68030);
@@ -33,6 +37,10 @@ uint32_t cpu_init(int argc, char **argv, char **envp)
     xbios_init(ram, sizeof(ram));
     bios_init(ram, sizeof(ram));
     gemdos_init(ram, sizeof(ram));
+
+    /* Programs that end with rts (Alcyon cp68, ...) return to Pterm0() */
+    WRITE_WORD(ram, PTERM0_ADDR + 0, 0x4267);   /* clr.w -(sp) */
+    WRITE_WORD(ram, PTERM0_ADDR + 2, 0x4e41);   /* trap #1     */
 
 #if defined(_MSC_VER) || defined(WIN32)
     QueryPerformanceFrequency(&performancecounter_frequency);
@@ -77,14 +85,58 @@ uint32_t cpu_init(int argc, char **argv, char **envp)
     return pd;
 }
 
-bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t parent_pd)
+/* Parent context while a Pexec'd child runs */
+static struct
 {
-    pd  = Malloc(tpasize);
+    uint32_t regs[M68K_REG_SR + 1];
+    uint32_t pd;
+} contexts[16];
+static int ncontexts;
 
-    if(!pd)
+/* Length of an environment up to its double NUL or, with stop_at_argv, up to an ARGV= entry */
+static uint32_t env_length(uint32_t env, bool stop_at_argv)
+{
+    uint32_t p = env;
+
+    while(ram[p] && !(stop_at_argv && !strncmp((char*)&ram[p], "ARGV=", 5)))
     {
+        p += strlen((char*)&ram[p]) + 1;
+    }
+    return p - env;
+}
+
+/*
+ * Load a program as a child of parent_pd. The environment is copied from env_src
+ * (up to env_len bytes, without the terminating NUL); with use_argv, an ARGV
+ * entry is appended with the command line. A tpasize of 0 takes the biggest free block.
+ */
+static bool load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t parent_pd,
+                 uint32_t env_src, uint32_t env_len, bool use_argv)
+{
+    uint32_t env_size = env_len + (use_argv && p_cmdlin ? strlen(p_cmdlin) + 20 : 0) + 2;
+    uint32_t p_env    = Malloc(env_size);     /* Address of the environment string   */
+    uint32_t new_pd;
+
+    if(!tpasize)
+    {
+        tpasize = Malloc(-1) & ~1;
+    }
+    new_pd = Malloc(tpasize);
+
+    if(!new_pd || !p_env || READ_WORD(bin, 0) != 0x601a ||
+       256 + READ_LONG(bin, 2) + READ_LONG(bin, 6) + READ_LONG(bin, 10) > tpasize)
+    {
+        if(new_pd)
+        {
+            Mfree(new_pd);
+        }
+        if(p_env)
+        {
+            Mfree(p_env);
+        }
         return false;
     }
+    pd = new_pd;
 
     uint16_t ph_branch      = READ_WORD(bin,  0);   /* Branch to start of the program  */
                                                     /* (must be 0x601a!)               */
@@ -97,7 +149,6 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
     uint32_t ph_prgflags    = READ_LONG(bin, 22);   /* Program flags                   */
     uint16_t ph_absflag     = READ_WORD(bin, 26);   /* 0 = Relocation info present     */
 
-    (void)ph_prgflags;
     (void)ph_res1;
 
  /*   printf("ph_branch    = %08x\n", ph_branch);
@@ -108,16 +159,12 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
     printf("ph_res1      = %08x\n", ph_res1);
     printf("ph_prgflags  = %08x\n", ph_prgflags);
     printf("ph_absflag   = %08x\n", ph_absflag); */
- 
-  
-    if(ph_branch != 0x601a)
-    {
-        return false;
-    }
+
+    (void)ph_branch;
 
     uint32_t p_lowtpa  = pd;                    /* Start address of the TPA            */
     uint32_t p_hitpa   = p_lowtpa + tpasize;    /* First byte after the end of the TPA */
-    uint32_t p_tbase   = p_lowtpa + 256 + 2048;        /* Start address of the program code   */
+    uint32_t p_tbase   = p_lowtpa + 256;        /* Start address of the program code   */
     uint32_t p_tlen    = ph_tlen;               /* Length of the program code          */
     uint32_t p_dbase   = p_tbase + p_tlen;      /* Start address of the DATA segment   */
     uint32_t p_dlen    = ph_dlen;               /* Length of the DATA section          */
@@ -129,9 +176,6 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
     uint32_t p_parent  = parent_pd;             /* Pointer to the basepage of the      */
                                                 /* calling processes                   */
     uint32_t p_resrvd0 = 0;                     /* Reserved                            */
-
-    uint32_t p_env_p   = READ_LONG(ram, parent_pd + OFF_P_ENV); /* Address of the environment string   */
-    uint32_t p_env     = p_lowtpa + 256; 
 
     WRITE_LONG(ram, pd + OFF_P_LOWTPA,  p_lowtpa);
     WRITE_LONG(ram, pd + OFF_P_HITPA,   p_hitpa);
@@ -150,26 +194,23 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
     memset(&ram[pd + OFF_P_CMDLIN], 0, 128);
     ram[pd + OFF_P_CMDLIN+0] = 127;
 
-    char* envp = (char*)&ram[p_env_p];
     char* env = (char*)&ram[p_env];
-    while (1)
-    {
-        *env++ = *envp++;
-        if ((*(envp-1) == 0) && (*(envp+0) == 0))
-        {
-            break;
-        }
-    }
+    memmove(env, &ram[env_src], env_len);
+    env += env_len;
 
     if (p_cmdlin)
     {
-        strcpy(env, "ARGV="); env += 6;
-        strcpy(env, "binary.prg"); env += 11;   // todo: real application name
-        const char* pin = p_cmdlin;
-        while (*pin)
+        if (use_argv)
         {
-            char c = *pin++;
-            *env++ = (c == ' ') ? 0 : c;
+            strcpy(env, "ARGV="); env += 6;
+            strcpy(env, "binary.prg"); env += 11;   // todo: real application name
+            const char* pin = p_cmdlin;
+            while (*pin)
+            {
+                char c = *pin++;
+                *env++ = (c == ' ') ? 0 : c;
+            }
+            *env++ = 0;
         }
 
         int l_cmdlin = strlen(p_cmdlin);
@@ -179,6 +220,7 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
             strcpy((char*)&ram[pd + OFF_P_CMDLIN + 1], p_cmdlin);
         }
     }
+    *env++ = 0;
     *env++ = 0;
 
 
@@ -199,6 +241,9 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
 
 
     memcpy(&ram[p_tbase], bin + 28, p_tlen + p_dlen);
+
+    /* As GEMDOS: clear the BSS, or the rest of the TPA unless fastload is set */
+    memset(&ram[p_bbase], 0, (ph_prgflags & 1) ? p_blen : p_hitpa - p_bbase);
 
  /*   printf("p_lowtpa = %08x\n", p_lowtpa);
     printf("p_hitpa  = %08x\n", p_hitpa);
@@ -252,11 +297,89 @@ bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t pa
 
     /* Launch binary */
     m68k_set_reg(M68K_REG_SP, p_hitpa - 8);
+    WRITE_LONG(ram, p_hitpa - 8, PTERM0_ADDR);
     WRITE_LONG(ram, p_hitpa - 4, pd);
     m68k_set_reg(M68K_REG_PC, p_tbase);
     m68k_set_reg(M68K_REG_A0, 0); /* launch as non-accessory */
 
     return true;
+}
+
+bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t parent_pd)
+{
+    uint32_t env = READ_LONG(ram, parent_pd + OFF_P_ENV);
+
+    return load(bin, tpasize, p_cmdlin, parent_pd, env, env_length(env, false), true);
+}
+
+/* Pexec mode 0: start a child of the current process, resumed by cpu_term() */
+bool cpu_exec(uint8_t* bin, uint32_t cmd, uint32_t env)
+{
+    uint32_t env_len;
+    int i;
+
+    if(ncontexts == sizeof(contexts) / sizeof(contexts[0]))
+    {
+        return false;
+    }
+
+    for(i = M68K_REG_D0; i <= M68K_REG_SR; i++)
+    {
+        contexts[ncontexts].regs[i] = m68k_get_reg(NULL, i);
+    }
+    contexts[ncontexts].pd = pd;
+
+    /* An inherited environment loses the parent's ARGV */
+    if(env)
+    {
+        env_len = env_length(env, false);
+    }
+    else
+    {
+        env = READ_LONG(ram, pd + OFF_P_ENV);
+        env_len = env_length(env, true);
+    }
+
+    if(!load(bin, 0, NULL, pd, env, env_len, false))
+    {
+        return false;
+    }
+
+    /* As GEMDOS: up to the first NUL, length byte included and kept as given (127 = ARGV) */
+    for(i = 0; i < 0x7d && ram[cmd + i]; i++)
+    {
+        ram[pd + OFF_P_CMDLIN + i] = ram[cmd + i];
+    }
+    ram[pd + OFF_P_CMDLIN + i] = 0;
+
+    ncontexts++;
+    return true;
+}
+
+/* Pterm: resume the parent with the exit code, or leave if this is the first program */
+int32_t cpu_term(int16_t status)
+{
+    uint32_t child = pd;
+    int i;
+
+    if(!ncontexts)
+    {
+        exit(status);
+    }
+
+    gemdos_pterm(child);
+    Mfree(READ_LONG(ram, child + OFF_P_ENV));
+    Mfree(child);
+
+    ncontexts--;
+    m68k_set_reg(M68K_REG_SR, contexts[ncontexts].regs[M68K_REG_SR]);
+    for(i = M68K_REG_D0; i <= M68K_REG_PC; i++)
+    {
+        m68k_set_reg(i, contexts[ncontexts].regs[i]);
+    }
+    pd = contexts[ncontexts].pd;
+
+    return status;
 }
 
 
@@ -397,6 +520,12 @@ void cpu_callback_trap(uint32_t vector)
 
         case 0x22:
         {
+            /* d0.w == 0 is the old CP/M terminate (Alcyon tools exit this way) */
+            if ((m68k_get_reg(NULL, M68K_REG_D0) & 0xffff) == 0)
+            {
+                m68k_set_reg(M68K_REG_D0, gemdos_dispatch(0x0000, pd));
+                break;
+            }
             printf("Ignoring AES/VDI call\n");
         }
             break;
@@ -420,8 +549,8 @@ void cpu_callback_trap(uint32_t vector)
 
         default:
         {
-            printf("trap not implemented (vec %08x)\n", vector);
-            exit(0);
+            fprintf(stderr, "trap not implemented (vec %08x)\n", vector);
+            exit(1);
         }
             break;
     }

@@ -8,6 +8,11 @@
 #define GEMDOS_E_OK 	(0)
 #define GEMDOS_EFILNF	(-33)
 #define GEMDOS_E_EACCDN (-36)
+#define GEMDOS_EREADF	(-11)
+#define GEMDOS_EINVFN	(-32)
+#define GEMDOS_ENSMEM	(-39)
+#define GEMDOS_EPLFMT	(-66)
+#define GEMDOS_EGSBF	(-67)
 
 /* Basepage (PD) offsets */
 #define OFF_P_LOWTPA  (0)
@@ -53,6 +58,7 @@ typedef struct file_s
 extern void 	Mfree(uint32_t block);
 extern uint32_t Malloc(int32_t bytes);
 extern uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd);
+extern void     gemdos_pterm(uint32_t pd);
 extern void 	gemdos_init(uint8_t* ram, uint32_t ramsize);
 
 #endif /* _GEMDOS_H_ */

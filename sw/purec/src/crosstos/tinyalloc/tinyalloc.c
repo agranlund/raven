@@ -235,6 +235,35 @@ void *ta_alloc(size_t num) {
     return NULL;
 }
 
+bool ta_shrink(void *addr, size_t num) {
+    Block *block;
+    num = (num + TA_ALIGN - 1) & -TA_ALIGN;
+    for (block = heap->used; block != NULL; block = block->next) {
+        if (block->addr != addr) {
+            continue;
+        }
+        if (num > block->size) {
+            return false;
+        }
+        if ((size_t)block->addr + block->size == heap->top) {
+            block->size = num;
+            heap->top   = (size_t)block->addr + num;
+        } else if (block->size - num >= TA_SPLIT_THRESH && heap->fresh != NULL) {
+            Block *split = heap->fresh;
+            heap->fresh  = split->next;
+            split->addr  = (void *)((size_t)block->addr + num);
+            split->size  = block->size - num;
+            block->size  = num;
+            insert_block(split);
+#ifndef TA_DISABLE_COMPACT
+            compact();
+#endif
+        }
+        return true;
+    }
+    return false;
+}
+
 static void memclear(void *ptr, size_t num) {
     size_t *ptrw = (size_t *)ptr;
     size_t numw  = (num & -sizeof(size_t)) / sizeof(size_t);

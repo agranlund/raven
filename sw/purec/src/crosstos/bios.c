@@ -66,6 +66,12 @@ uint32_t bios_dispatch(uint16_t opcode, uint32_t pd)
         }
             break;
 
+        case 0x000A: /* int32_t Drvmap ( void ); */
+        {
+            retval = 1 << 2;    /* C:, as Dgetdrv */
+        }
+            break;
+
         case 0x000B: /* int32_t Kbshift ( int16_t mode ); */
         {
         	retval = 0;  /* No modifier keys emulated */
@@ -74,8 +80,8 @@ uint32_t bios_dispatch(uint16_t opcode, uint32_t pd)
 
         default:
         {
-            printf("unknown BIOS call (%04x)\n", opcode);
-            exit(0);
+            fprintf(stderr, "unknown BIOS call (%04x)\n", opcode);
+            exit(1);
         }
             break;
     }

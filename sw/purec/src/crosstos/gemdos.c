@@ -15,6 +15,9 @@
 
 #include <time.h>
 #include <sys/time.h>
+#include <sys/stat.h>
+#include <dirent.h>
+#include <ctype.h>
 
 #if defined(WIN32)
 #include <conio.h>
@@ -54,6 +57,15 @@ int getch(void)
 #endif
 
 static file_t handles[256];
+
+/* Per-process ownership, so Pterm can release what a child leaves behind */
+static uint32_t cur_pd;
+static uint32_t handle_owner[256];
+static struct
+{
+    uint32_t addr;
+    uint32_t owner;
+} mblocks[TA_HEAP_BLOCKS];
 
 uint8_t ta_base[0x1000*16];
 
@@ -114,7 +126,14 @@ int32_t Fopen(char* fname, int16_t mode)
 
             switch(mode & 3)
             {
-                case 0: handles[i].fd = fopen(f, "rb"); break;
+                case 0:
+                    /* GEMDOS doesn't enforce read-only mode, and AS68 writes to such a file */
+                    handles[i].fd = fopen(f, "rb+");
+                    if(!handles[i].fd)
+                    {
+                        handles[i].fd = fopen(f, "rb");
+                    }
+                    break;
                 case 1: handles[i].fd = fopen(f, "rb+"); break;
                 case 2: handles[i].fd = fopen(f, "rb+"); break;
                 default:
@@ -127,6 +146,7 @@ int32_t Fopen(char* fname, int16_t mode)
             if(handles[i].fd)
             {
                 handles[i].fname = f;
+                handle_owner[i]  = cur_pd;
 
                 retval = i;
             }
@@ -144,7 +164,7 @@ int32_t Fopen(char* fname, int16_t mode)
 
 int16_t Fclose(int16_t handle)
 {
-    if(handle < 16)
+    if(handle >= 0 && handle < sizeof(handles) / sizeof(handles[0]))
     {
         if(handles[handle].term.state == not_term)
         {
@@ -211,16 +231,231 @@ int16_t Fcreate (char* fname, int16_t attr)
 int16_t Fattrib (char* fname, int16_t wflag, int16_t attr )
 {
     char* f = path_open(fname, true);
+    struct stat st;
+    int16_t retval = GEMDOS_EFILNF;
 
     //  printf("Fattrib(\"%s\", %04x, %04x)\r\n", fname, wflag, attr);
 
-    if(f)
+    /* Setting attributes is ignored */
+    if(f && !stat(f, &st))
     {
+        retval = S_ISDIR(st.st_mode) ? 0x10 : 0;
+        if(access(f, W_OK))
+        {
+            retval |= 0x01;
+        }
+    }
+    path_close(f);
 
-        path_close(f);
+    return retval;
+}
+
+/*
+ * Fsfirst/Fsnext. The search state lives on the host, keyed by DTA address;
+ * Fsnext re-reads the directory and skips the entries already returned.
+ */
+#define GEMDOS_ENMFIL   (-49)
+
+typedef struct
+{
+    uint32_t dta;
+    char*    dir;
+    char     pattern[16];
+    int16_t  attr;
+    long     pos;
+} search_t;
+
+static search_t searches[16];
+
+static bool wild_match(const char* p, const char* s)
+{
+    for(; *p; p++, s++)
+    {
+        if(*p == '*')
+        {
+            for(;; s++)
+            {
+                if(wild_match(p + 1, s))
+                {
+                    return true;
+                }
+                if(!*s)
+                {
+                    return false;
+                }
+            }
+        }
+        if(!*s || (*p != '?' && toupper(*p) != toupper(*s)))
+        {
+            return false;
+        }
+    }
+    return !*s;
+}
+
+/* GEMDOS matches name and extension separately: "*" only matches names without extension */
+static bool name_match(const char* pattern, const char* name)
+{
+    char pbase[16], nbase[16];
+    const char* pext = strchr(pattern, '.');
+    const char* next = strchr(name, '.');
+    size_t pl = pext ? (size_t)(pext - pattern) : strlen(pattern);
+    size_t nl = next ? (size_t)(next - name) : strlen(name);
+
+    if(!strcmp(name, ".") || !strcmp(name, ".."))
+    {
+        return wild_match(pattern, name) || !strcmp(pattern, "*.*");
+    }
+    if(pl > 8 || nl == 0 || nl > 8 || (next && (strchr(next + 1, '.') || strlen(next + 1) > 3)))
+    {
+        return false;
+    }
+    memcpy(pbase, pattern, pl); pbase[pl] = 0;
+    memcpy(nbase, name, nl); nbase[nl] = 0;
+
+    return wild_match(pbase, nbase) && wild_match(pext ? pext + 1 : "", next ? next + 1 : "");
+}
+
+static int32_t search_next(search_t* s)
+{
+    DIR* dir = opendir(s->dir);
+    struct dirent* de;
+    long pos = 0;
+
+    if(!dir)
+    {
+        return GEMDOS_ENMFIL;
     }
 
-    return GEMDOS_EFILNF;
+    while((de = readdir(dir)))
+    {
+        if(pos++ < s->pos)
+        {
+            continue;
+        }
+        s->pos = pos;
+
+        if(!name_match(s->pattern, de->d_name))
+        {
+            continue;
+        }
+
+        char* path = malloc(strlen(s->dir) + strlen(de->d_name) + 2);
+        struct stat st;
+        sprintf(path, "%s/%s", s->dir, de->d_name);
+        bool ok = !stat(path, &st);
+        uint8_t attr = 0;
+        if(ok && access(path, W_OK))
+        {
+            attr |= 0x01;
+        }
+        free(path);
+
+        if(!ok)
+        {
+            continue;
+        }
+        if(S_ISDIR(st.st_mode))
+        {
+            if(!(s->attr & 0x10))
+            {
+                continue;
+            }
+            attr |= 0x10;
+        }
+
+        struct tm* tm = localtime(&st.st_mtime);
+        uint8_t* dta = &rambase[s->dta];
+        int i;
+
+        dta[21] = attr;
+        WRITE_WORD(dta, 22, (tm->tm_hour << 11) | (tm->tm_min << 5) | (tm->tm_sec / 2));
+        WRITE_WORD(dta, 24, ((tm->tm_year - 80) << 9) | ((tm->tm_mon + 1) << 5) | tm->tm_mday);
+        WRITE_LONG(dta, 26, S_ISDIR(st.st_mode) ? 0 : (uint32_t)st.st_size);
+        for(i = 0; de->d_name[i]; i++)
+        {
+            dta[30 + i] = toupper(de->d_name[i]);
+        }
+        dta[30 + i] = 0;
+
+        closedir(dir);
+        return GEMDOS_E_OK;
+    }
+
+    closedir(dir);
+    return GEMDOS_ENMFIL;
+}
+
+static search_t* search_find(uint32_t dta)
+{
+    int i;
+
+    for(i = 0; i < sizeof(searches) / sizeof(searches[0]); i++)
+    {
+        if(searches[i].dta == dta)
+        {
+            return &searches[i];
+        }
+    }
+    return NULL;
+}
+
+int32_t Fsfirst(char* fname, int16_t attr, uint32_t dta)
+{
+    search_t* s = search_find(dta);
+    char* sep = NULL;
+    char* p;
+    int32_t retval;
+
+    if(!s && !(s = search_find(0)))
+    {
+        s = &searches[0];
+    }
+    path_close(s->dir);
+    memset(s, 0, sizeof(*s));
+
+    for(p = fname; *p; p++)
+    {
+        if(*p == '/' || *p == '\\' || (p == fname + 1 && *p == ':'))
+        {
+            sep = p;
+        }
+    }
+
+    if(sep)
+    {
+        char* d = malloc(sep - fname + 2);
+        memcpy(d, fname, sep - fname + 1);
+        d[sep - fname + 1] = 0;
+        s->dir = path_open(d, true);
+        free(d);
+        fname = sep + 1;
+    }
+    else
+    {
+        s->dir = strdup("./");
+    }
+
+    if(!s->dir || strlen(fname) >= sizeof(s->pattern))
+    {
+        path_close(s->dir);
+        s->dir = NULL;
+        return GEMDOS_EFILNF;
+    }
+
+    strcpy(s->pattern, fname);
+    s->attr = attr;
+    s->dta  = dta;
+
+    retval = search_next(s);
+    return (retval == GEMDOS_ENMFIL) ? GEMDOS_EFILNF : retval;
+}
+
+int32_t Fsnext(uint32_t dta)
+{
+    search_t* s = search_find(dta);
+
+    return (s && dta) ? search_next(s) : GEMDOS_ENMFIL;
 }
 
 int32_t Frename(char *fname, char *new_fname)
@@ -228,7 +463,7 @@ int32_t Frename(char *fname, char *new_fname)
     int32_t retval = GEMDOS_E_OK;
 
     char* f1 = path_open(fname, true);
-    char* f2 = path_open(new_fname, true);
+    char* f2 = path_open(new_fname, false);
 
   //  printf("Frename (%s, %s)\r\n", fname, new_fname);
 
@@ -319,19 +554,31 @@ int32_t Fseek ( int32_t offset, int16_t handle, int16_t seekmode )
     return r;
 }
 
-uint32_t Mshrink(uint32_t block, uint32_t bytes)
+int32_t Mshrink(uint32_t block, uint32_t bytes)
 {
-  return 0;
+    return ta_shrink((void*)((intptr_t)block), bytes) ? GEMDOS_E_OK : GEMDOS_EGSBF;
 }
 
 void Mfree(uint32_t block)
 {
+    int i;
+
+    for(i = 0; i < sizeof(mblocks) / sizeof(mblocks[0]); i++)
+    {
+        if(mblocks[i].addr == block)
+        {
+            mblocks[i].addr = 0;
+            break;
+        }
+    }
+
     ta_free((void*)((intptr_t)block));
 }
 
 uint32_t Malloc(int32_t bytes)
 {
     uint32_t retval = 0;
+    int i;
 
     if(bytes == -1)
     {
@@ -340,6 +587,16 @@ uint32_t Malloc(int32_t bytes)
     else
     {
         retval = (uint32_t)((intptr_t)ta_alloc(bytes));
+
+        for(i = 0; retval && i < sizeof(mblocks) / sizeof(mblocks[0]); i++)
+        {
+            if(!mblocks[i].addr)
+            {
+                mblocks[i].addr  = retval;
+                mblocks[i].owner = cur_pd;
+                break;
+            }
+        }
     }
 
   //  printf("Malloc(%08x) = 0x%08x\r\n", bytes, retval);
@@ -353,11 +610,73 @@ uint32_t Mxalloc(int32_t bytes, int16_t mode)
     return Malloc(bytes);
 }
 
-uint32_t Pexec(int16_t mode, char* name, char* cmd, char* env)
+/* Only mode 0 (load and go): the child runs until Pterm, which resumes the parent */
+int32_t Pexec(int16_t mode, char* name, uint32_t cmd, uint32_t env)
 {
-    printf("Pexec (%d, %s, %s, %s) (not supported, ignored)\n", mode, name, cmd, env);
+    uint8_t* bin;
+    long     size;
+    FILE*    fd;
+    char*    f;
 
-    return 0;
+    if(mode != 0)
+    {
+        printf("Pexec (%d, %s) (mode not supported)\n", mode, name);
+        return GEMDOS_EINVFN;
+    }
+
+    f  = path_open(name, true);
+    fd = f ? fopen(f, "rb") : NULL;
+    path_close(f);
+
+    if(!fd)
+    {
+        return GEMDOS_EFILNF;
+    }
+
+    fseek(fd, 0, SEEK_END);
+    size = ftell(fd);
+    fseek(fd, 0, SEEK_SET);
+    bin = malloc(size);
+    if(!bin || fread(bin, 1, size, fd) != size)
+    {
+        fclose(fd);
+        free(bin);
+        return GEMDOS_EREADF;
+    }
+    fclose(fd);
+
+    if(size < 28 || READ_WORD(bin, 0) != 0x601a)
+    {
+        free(bin);
+        return GEMDOS_EPLFMT;
+    }
+
+    bool ok = cpu_exec(bin, cmd, env);
+    free(bin);
+
+    return ok ? GEMDOS_E_OK : GEMDOS_ENSMEM;
+}
+
+/* Release what a terminating process still holds */
+void gemdos_pterm(uint32_t pd)
+{
+    int i;
+
+    for(i = 6; i < sizeof(handles) / sizeof(handles[0]); i++)
+    {
+        if(handles[i].fd && handle_owner[i] == pd)
+        {
+            Fclose(i);
+        }
+    }
+
+    for(i = 0; i < sizeof(mblocks) / sizeof(mblocks[0]); i++)
+    {
+        if(mblocks[i].addr && mblocks[i].owner == pd)
+        {
+            Mfree(mblocks[i].addr);
+        }
+    }
 }
 
 
@@ -370,17 +689,25 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
     if (opcode >= 0x100) /* MiNT calls: not supported, but ignored */
         return retval;
 
+    cur_pd = pd;
+
     switch(opcode)
     {
         case 0x0000: /* Pterm0() */
         {
-            exit(0);
+            retval = cpu_term(0);
         }
             break;
 
         case 0x0001: /* Cconin() */
         {
-            retval = getchar(); /* ASCII in bits 0...7 */
+            /* ASCII in bits 0...7; at the end of the input it is Return */
+            fflush(stdout);
+            retval = getchar();
+            if((retval == EOF) || (retval == '\n'))
+            {
+                retval = '\r';
+            }
         }
             break;
 
@@ -451,11 +778,16 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
 
         case 0x000a: /* Cconrs() */
         {
-            char* buf = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2)];
+            /* A line from stdin, ended by CR, LF or EOF */
+            uint8_t* buf = &rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2)];
+            int n = 0, c;
 
-          //  getline(buf,128,stdin);
-
-            sprintf(buf, "%s", "abc");
+            fflush(stdout);
+            while((n < buf[0]) && ((c = getchar()) != EOF) && (c != '\r') && (c != '\n'))
+            {
+                buf[2 + n++] = c;
+            }
+            buf[1] = n;
 
             retval = GEMDOS_E_OK;
         }
@@ -649,19 +981,22 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
         }
             break;
 
-        case 0x004a: /* Mshrink() */
+        case 0x004a: /* int32_t Mshrink ( int16_t zero, void *block, int32_t newsiz ) */
         {
-            retval = GEMDOS_E_OK;
+            uint32_t block  = READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 4);
+            uint32_t newsiz = READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 8);
+
+            retval = Mshrink(block, newsiz);
         }
             break;
 
         case 0x004b: /* int32_t Pexec ( uint16_t mode, ... ) */
         {
-            int16_t mode = READ_WORD(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2);
+            int16_t  mode = READ_WORD(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2);
 
-            char*   name = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 4)];
-            char*   cmd  = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 8)];
-            char*   env  = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 12)];
+            char*    name = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 4)];
+            uint32_t cmd  = READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 8);
+            uint32_t env  = READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 12);
 
             retval = Pexec(mode, name, cmd, env);
         }
@@ -671,8 +1006,8 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
         {
             int16_t status = READ_WORD(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2);
 
-            exit(status);
-        }   
+            retval = cpu_term(status);
+        }
             break;
 
         case 0x004e: /* int32_t Fsfirst ( const int8_t *filename, int16_t attr ) */
@@ -680,24 +1015,13 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
             char*   fname = (char*)&rambase[READ_LONG(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 2)];
             int16_t attr  = READ_WORD(rambase, m68k_get_reg(NULL, M68K_REG_SP) + 6);
 
-            char*   f = path_open(fname, true);
-
-            if(f)
-            {
-                path_close(f);
-            }
-
-            printf("Fsfirst(\"%s\", 0x%04x) (%s)\r\n", fname, attr,f);
-
-            retval = GEMDOS_EFILNF;
+            retval = Fsfirst(fname, attr, READ_LONG(rambase, pd + OFF_P_DTA));
         }
             break;
 
         case 0x004f: /* int16_t Fsnext ( void ) */
         {
-            printf("Fsnext()\r\n");
-
-            retval = GEMDOS_EFILNF;
+            retval = Fsnext(READ_LONG(rambase, pd + OFF_P_DTA));
         }
             break;
 
@@ -736,8 +1060,8 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
 
         default:
         {
-            printf("unknown GEMDOS call (0x%04x)\n", opcode);
-            exit(0);
+            fprintf(stderr, "unknown GEMDOS call (0x%04x)\n", opcode);
+            exit(1);
         }
             break;
     }

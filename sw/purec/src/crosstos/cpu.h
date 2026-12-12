@@ -40,6 +40,8 @@ extern int  cpu_irq_ack(int level);
 
 extern bool cpu_load(uint8_t* bin, uint32_t tpasize, const char * p_cmdlin, uint32_t parent_pd);
 extern uint32_t cpu_init(int argc, char **argv, char **envp);
+extern bool cpu_exec(uint8_t* bin, uint32_t cmd, uint32_t env);
+extern int32_t cpu_term(int16_t status);
 
 #define cpu_run(cycles)     m68k_execute(cycles)
 

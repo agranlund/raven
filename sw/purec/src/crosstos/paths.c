@@ -125,7 +125,16 @@ char* path_open(char* fname, bool exist)
 
         //printf("search %s, %d\n", fname, exist);
 
-        if(skip_slashes(&fname, &fname))
+        /* All drives are the one root; only the current one (C:, as Dgetdrv) has the cwd */
+        bool other_drive = false;
+
+        if(isalpha(fname[0]) && fname[1] == ':')
+        {
+            other_drive = toupper(fname[0]) != 'C';
+            fname += 2;
+        }
+
+        if(skip_slashes(&fname, &fname) || other_drive)
         {
             /*
              * Slashes found.
@@ -144,7 +153,7 @@ char* path_open(char* fname, bool exist)
 
         char* fnext = fname;
 
-        do
+        if(*fnext) do
         {
             char* fend;
 

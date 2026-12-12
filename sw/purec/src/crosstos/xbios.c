@@ -73,8 +73,8 @@ uint32_t xbios_dispatch(uint16_t opcode, uint32_t pd)
 
         default:
         {
-            printf("unknown XBIOS call (%04x)\n", opcode);
-            exit(0);
+            fprintf(stderr, "unknown XBIOS call (%04x)\n", opcode);
+            exit(1);
         }
             break;
     }
