@@ -12,11 +12,14 @@ EMUTOS_IMG_CON	= $(EMUTOS_DIR)/emucon-raven.rom
 EMUTOS_IMG_DBG	= $(EMUTOS_DIR)/emudbg-raven.rom
 EMUTOS_IMG_ST	= $(EMUTOS_DIR)/etos192uk.img
 
+TOS4_IMG		= ../../../tos4x/out/tos.img
+
 PRG_EMUCON		= emucon2.tos
 ROM_MON			= rom_mon.bin
 ROM_EMUTOS		= rom_tos.bin
 ROM_EMUTOS_CON	= rom_con.bin
 ROM_EMUTOS_DBG	= rom_dbg.bin
+ROM_TOS4		= rom_tos4.bin
 
 ROMDISK_DIR		= romdisk
 ROMDISK_IMG		= romdisk.bin
@@ -33,6 +36,7 @@ MAKE			= make -j 16
 all: mkrom tos mon emucon
 mon: $(ROM_MON)
 tos: $(ROM_EMUTOS)
+tos4: $(ROM_TOS4)
 tos-dbg: $(ROM_EMUTOS_DBG)
 tos-con: $(ROM_EMUTOS_CON)
 tos-st: $(EMUTOS_IMG_ST)
@@ -48,7 +52,15 @@ $(ROM_MON): $(MKROM) $(BOOT_IMG) $(DEPS)
 	rm -f $@
 	$(MKROM) $@ "BOOT" $(BOOT_IMG)
 
-# Full rom image including TOS and Romdisk
+# Full rom image with TOS4
+.PHONY: $(ROM_TOS4)
+$(ROM_TOS4): $(MKROM) $(TOS4_IMG) $(BOOT_IMG) $(TOSCART_IMG) $(DEPS)
+	rm -f $@
+	$(MKROM) $@ "BOOT" $(BOOT_IMG) 
+	$(MKROM) $@ "CART" $(TOSCART_IMG)
+	$(MKROM) $@ "ETOS" $(TOS4_IMG)
+
+# Full rom image with EmuTOS and Romdisk
 .PHONY: $(ROM_EMUTOS)
 $(ROM_EMUTOS): $(MKROM) $(EMUTOS_IMG) $(BOOT_IMG) $(ROMDISK_IMG) $(TOSCART_IMG) $(DEPS)
 	rm -f $@
@@ -57,7 +69,7 @@ $(ROM_EMUTOS): $(MKROM) $(EMUTOS_IMG) $(BOOT_IMG) $(ROMDISK_IMG) $(TOSCART_IMG) 
 	$(MKROM) $@ "ETOS" $(EMUTOS_RAW)
 	$(MKROM) $@ "RDSK" $(ROMDISK_IMG)
 
-# (debug) small rom image with console-only TOS
+# (debug) small rom image with console-only EmuTOS
 .PHONY: $(ROM_EMUTOS_CON)
 $(ROM_EMUTOS_CON): $(MKROM) $(EMUTOS_IMG_CON) $(BOOT_IMG) $(ROMDISK_IMG) $(TOSCART_IMG) $(DEPS)
 	rm -f $@
@@ -65,7 +77,7 @@ $(ROM_EMUTOS_CON): $(MKROM) $(EMUTOS_IMG_CON) $(BOOT_IMG) $(ROMDISK_IMG) $(TOSCA
 	$(MKROM) $@ "ETOS" $(EMUTOS_RAW)
 	$(MKROM) $@ "RDSK" $(ROMDISK_IMG)
 
-# (debug) TOS with serial debugging
+# (debug) EmuTOS with serial debugging
 .PHONY: $(ROM_EMUTOS_DBG)
 $(ROM_EMUTOS_DBG): $(MKROM) $(EMUTOS_IMG_DBG) $(BOOT_IMG) $(ROMDISK_IMG) $(TOSCART_IMG) $(DEPS)
 	rm -f $@
