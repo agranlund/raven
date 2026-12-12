@@ -56,6 +56,7 @@ struct _pcm_stream_t {
     uint8_t     sign;
     uint32_t    acc_pos;
     uint32_t    acc_step;
+    uint32_t    src_last;       /* raw copy of the last consumed src frame */
 
     uint16_t    dst_fmt;
     uint16_t    dst_shift;

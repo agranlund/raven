@@ -41,11 +41,13 @@ extern void pcmconv_s16be_s16be(void* dst, pcm_stream_t* stream, uint32_t frames
 extern void pcmconv_s16be_s16le(void* dst, pcm_stream_t* stream, uint32_t frames);
 extern void pcmconv_s16le_s16be(void* dst, pcm_stream_t* stream, uint32_t frames);
 extern void pcmconv_s16le_s16le(void* dst, pcm_stream_t* stream, uint32_t frames);
+extern void pcmconv_m8_m8_li(void* dst, pcm_stream_t* stream, uint32_t frames);
 
 static rvdev_pcmtx_t* pcmtx = 0;
 static uint16_t max_freq = 25033UL;
 static uint16_t max_chns = 1;
 static uint16_t max_bits = 8;
+static uint16_t interp = 1;
 
 /* -------------------------------------------------------------------- */
 /* none driver, essentially disabling xbios support by failing Locksnd  */
@@ -179,8 +181,18 @@ static const pcm_conv_t pcm_convtab[7][4] = {
     { pcmconv_m16le_m16le,  0, pcmconv_s16le_m16le,  pcmconv_s16le_s16le  }
 };
 
+static const pcm_conv_t pcm_convtab_li[7][4] = {
+    { pcmconv_m8_m8_li,     0, pcmconv_s8_m8,        pcmconv_s8_s8        },
+    { pcmconv_m16be_m8,     0, pcmconv_s16be_m8,     pcmconv_s16be_s8     },
+    { pcmconv_m16le_m8,     0, pcmconv_s16le_m8,     pcmconv_s16le_s8     },
+    { pcmconv_m16be_m16be,  0, pcmconv_s16be_m16be,  pcmconv_s16be_s16be  },
+    { pcmconv_m16be_m16le,  0, pcmconv_s16be_m16le,  pcmconv_s16be_s16le  },
+    { pcmconv_m16le_m16be,  0, pcmconv_s16le_m16be,  pcmconv_s16le_s16be  },
+    { pcmconv_m16le_m16le,  0, pcmconv_s16le_m16le,  pcmconv_s16le_s16le  }
+};
+
 static bool pcm_SelectConverter(pcm_stream_t* s) {
-    uint16_t group, chan;
+    uint16_t group, chan, i;
     bool src16 = (s->src_fmt & RVPCM_FMT_16BIT) ? true : false;
     bool dst16 = (s->dst_fmt & RVPCM_FMT_16BIT) ? true : false;
     uint16_t srcle = (s->src_fmt & RVPCM_FMT_INTEL) ? 1 : 0;
@@ -197,14 +209,26 @@ static bool pcm_SelectConverter(pcm_stream_t* s) {
     s->src_shift = (src16 ? 1 : 0) + ((chan & 2) ? 1 : 0);
     s->dst_shift = (dst16 ? 1 : 0) + ((chan & 1) ? 1 : 0);
 
-    s->conv = pcm_convtab[group][chan];
+    s->acc_pos = 0;
+    s->acc_step = ((uint32_t)s->src_hz << 16) / s->dst_hz;
+    if (!s->acc_step) {
+        return false;
+    }
+    if (interp && (s->acc_step < 0x20000UL) && (s->acc_step != 0x10000UL)) {
+        s->conv = pcm_convtab_li[group][chan];
+    } else {
+        s->conv = pcm_convtab[group][chan];
+    }
     if (!s->conv) {
         return false;
     }
     s->sign = ((s->src_fmt ^ s->dst_fmt) & RVPCM_FMT_SIGNED) ? 0x80 : 0x00;
-    s->acc_pos = 0;
-    s->acc_step = ((uint32_t)s->src_hz << 16) / s->dst_hz;
-    return s->acc_step ? true : false;
+
+    s->src_last = 0;
+    for (i = 0; i < (1 << s->src_shift); i++) {
+        ((uint8_t*)&s->src_last)[i] = s->src_rd[i];
+    }
+    return true;
 }
 
 static bool pcm_CalcBufferSize(pcm_stream_t* s) {
@@ -425,6 +449,7 @@ bool pcm_Init(void) {
         max_freq = ini_GetInt(&ini, "max_freq", max_freq);
         max_chns = ini_GetInt(&ini, "max_chns", max_chns);
         max_bits = ini_GetInt(&ini, "max_bits", max_bits);
+        interp   = ini_GetInt(&ini, "interp", interp);
     }
     driver_AddDevice(rvdev_base(&nonedev));
     driver_AddDevice(rvdev_base(&nulldev));

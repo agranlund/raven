@@ -48,6 +48,8 @@
     .export pcmconv_s16be_m16le
     .export pcmconv_s16le_m16be
 
+    .export pcmconv_m8_m8_li
+
     .include "pcmtypes.i"
 
 ;----------------------------------------------------------
@@ -692,3 +694,87 @@ pcmconv_s16le_m16be:
     move.l  d1,PCMS_ACC_POS(a1)
     movem.l (sp)+,d2-d7/a2
     rts
+
+;----------------------------------------------------------
+; linear interpolation, step < 2.0
+; src[-1] comes from PCMS_SRC_LAST.
+;
+; step < 1.0:
+;   out = b + delta * (frac - 1.0), b = src[i], delta = src[i] - src[i-1]
+;   b is held in dst representation, delta in signed.
+;   taps are only reloaded when frac carries.
+;
+; step 1.0 - 2.0:
+;   out = a + delta * frac, a = src[i-1], delta = src[i] - src[i-1]
+;   both taps reloaded every output.
+;----------------------------------------------------------
+pcmconv_m8_m8_li:
+    movem.l d2-d7/a2,-(sp)
+    movea.l PCMS_SRC_RD(a1),a2
+    move.l  PCMS_ACC_POS(a1),d1
+    move.l  PCMS_ACC_STEP(a1),d2
+    move.l  d2,d6
+    swap    d6
+    moveq   #0,d4
+    tst.w   d6
+    bne.b   .6
+    sub.l   #$10000,d1
+    btst    #2,PCMS_DST_FMT+1(a1)
+    seq     d3
+    and.b   #$80,d3
+    move.b  PCMS_SRC_LAST(a1),d6
+    add.b   PCMS_SIGN(a1),d6
+    bra.b   .3
+.2: move.b  d6,d5
+    eor.b   d3,d5
+    ext.w   d5
+    move.b  0(a2,d4.w),d6
+    add.b   PCMS_SIGN(a1),d6
+    move.b  d6,d7
+    eor.b   d3,d7
+    ext.w   d7
+    sub.w   d5,d7
+    ext.l   d7
+.1: move.l  d7,d5
+    muls.l  d1,d5
+    swap    d5
+    add.b   d6,d5
+    move.b  d5,(a0)+
+    add.w   d2,d1
+    dbcs.w  d0,.1
+    bcc.b   .4
+    addq.w  #1,d4
+.3: dbf.w   d0,.2
+.4: tst.w   d4
+    beq.b   .5
+    move.b  -1(a2,d4.w),PCMS_SRC_LAST(a1)
+    adda.w  d4,a2
+    move.l  a2,PCMS_SRC_RD(a1)
+.5: and.l   #$ffff,d1
+    move.l  d1,PCMS_ACC_POS(a1)
+    movem.l (sp)+,d2-d7/a2
+    rts
+.6: btst    #2,PCMS_SRC_FMT+1(a1)
+    seq     d3
+    and.b   #$80,d3
+    move.b  PCMS_SRC_LAST(a1),d5
+    dbf.w   d0,.8
+    bra.b   .4
+.7: move.b  -1(a2,d4.w),d5
+.8: eor.b   d3,d5
+    ext.w   d5
+    move.b  0(a2,d4.w),d7
+    eor.b   d3,d7
+    ext.w   d7
+    sub.w   d5,d7
+    ext.l   d7
+    muls.l  d1,d7
+    swap    d7
+    add.b   d5,d7
+    eor.b   d3,d7
+    add.b   PCMS_SIGN(a1),d7
+    move.b  d7,(a0)+
+    add.w   d2,d1
+    addx.w  d6,d4
+    dbf.w   d0,.7
+    bra.b   .4

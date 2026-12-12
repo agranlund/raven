@@ -32,6 +32,7 @@ out = raven     # null, raven, mpu401, opl
 max_freq = 44100
 max_bits = 16
 max_chns = 2
+interp   = 1        # 0 = nearest, 1 = linear
 
 in  = x
 out = *         # x, null, sb, gus
