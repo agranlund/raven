@@ -101,7 +101,7 @@ statvec_new:
 EiffelGetTempString:
     dc.b 0x03, 0x00
 InstallEiffel:
-	movem.l	d0-d1/a0,-(sp)		; save registers
+	movem.l	d0-d2/a0-a2,-(sp)   ; save registers
 	move.w	sr,-(sp)			; disable interrupts
 	move.w	#0x2700,sr
 
@@ -149,5 +149,5 @@ ENDIF
     trap    #14
     addq.l  #8,sp
 
-	movem.l	(sp)+,d0-d1/a0		; restore registers
+	movem.l	(sp)+,d0-d2/a0-a2	; restore registers
 	rts
