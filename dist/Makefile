@@ -76,16 +76,30 @@ copydocs:
 
 copyroms:
 	$(MKDIR) $(ROMDIR)
+	$(MKDIR) $(SWDIR_RTOOLS)
+	$(MKDIR) $(SWDIR_RTOOLS)/tos404
+
 	$(COPY) $(DISTDIR)/readme_rom.txt $(ROMDIR)/readme.txt
+
+	$(MAKE) -C $(ROOTDIR)/sw/rom clean
+	$(MAKE) -C $(ROOTDIR)/sw/rom tos4
+	$(COPY) $(ROOTDIR)/sw/rom/rom_tos4.bin $(ROMDIR)/
+	$(COPY) $(ROOTDIR)/sw/rom/tos404/bin/tos404.prg $(SWDIR_RTOOLS)/tos404/
+	$(COPY) $(ROOTDIR)/sw/rom/tos404/bin/aes340.prg $(SWDIR_RTOOLS)/tos404/
+	$(COPY) $(DISTDIR)/readme_tos404.txt $(SWDIR_RTOOLS)/tos404/readme.txt
+
 	$(MAKE) -C $(ROOTDIR)/sw/rom clean
 	$(MAKE) -C $(ROOTDIR)/sw/rom tos-dbg
 	$(COPY) $(ROOTDIR)/sw/rom/rom_dbg.bin $(ROMDIR)/
+
 	$(MAKE) -C $(ROOTDIR)/sw/rom clean
 	$(MAKE) -C $(ROOTDIR)/sw/rom tos
 	$(MAKE) -C $(ROOTDIR)/sw/rom emucon
 	$(COPY) $(ROOTDIR)/sw/rom/rom_tos.bin $(ROMDIR)/
+
 	$(MAKE) -C $(ROOTDIR)/sw/rom mon
 	$(COPY) $(ROOTDIR)/sw/rom/rom_mon.bin $(ROMDIR)/
+
 	$(MKDIR) $(SRECDIR)
 	$(MAKE) -C $(ROOTDIR)/sw/rom/srec clean
 	$(MAKE) -C $(ROOTDIR)/sw/rom/srec all

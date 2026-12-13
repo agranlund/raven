@@ -1,9 +1,12 @@
-
-Roms are distributed under GPLv2, see license.gpl for details.
-Source code is available at https://github.com/agranlund/raven/
+----------------------------------------------------------------------------------
+Raven ROM binaries
+----------------------------------------------------------------------------------
 
 rom_tos.bin
-  The complete ROM including EmuTOS.
+  The complete ROM including EmuTOS
+
+tom_tos4.bin
+  The complete ROM including TOS 4.04
 
 rom_mon.bin
   Boot and serial debug monitor only.
