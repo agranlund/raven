@@ -12,7 +12,7 @@ EMUTOS_IMG_CON	= $(EMUTOS_DIR)/emucon-raven.rom
 EMUTOS_IMG_DBG	= $(EMUTOS_DIR)/emudbg-raven.rom
 EMUTOS_IMG_ST	= $(EMUTOS_DIR)/etos192uk.img
 
-TOS4_IMG		= ../../../tos4x/out/tos.img
+TOS4_IMG		= tos404/bin/tos404.img
 
 PRG_EMUCON		= emucon2.tos
 ROM_MON			= rom_mon.bin
@@ -33,7 +33,7 @@ DEPS			= $(MAKEFILE_LIST)
 
 MAKE			= make -j 16
 
-all: mkrom tos mon emucon
+all: mkrom tos4 tos mon emucon
 mon: $(ROM_MON)
 tos: $(ROM_EMUTOS)
 tos4: $(ROM_TOS4)
@@ -137,4 +137,4 @@ clean:
 	$(MAKE) -C $(BOOT_DIR) clean
 	$(MAKE) -C $(EMUTOS_DIR) clean
 	$(MAKE) -C $(TOSCART_DIR) clean
-	rm -f $(ROM_MON) $(PRG_EMUCON) $(ROM_EMUTOS) $(ROM_EMUTOS_DBG) $(ROM_EMUTOS_CON) $(EMUTOS_IMG_ST) $(ROMDISK_IMG) $(TOSCART_IMG)
+	rm -f $(ROM_TOS4) $(ROM_MON) $(PRG_EMUCON) $(ROM_EMUTOS) $(ROM_EMUTOS_DBG) $(ROM_EMUTOS_CON) $(EMUTOS_IMG_ST) $(ROMDISK_IMG) $(TOSCART_IMG)
