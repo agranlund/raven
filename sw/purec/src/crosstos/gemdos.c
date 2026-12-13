@@ -108,7 +108,29 @@ static int32_t reader_null(int16_t handle, int32_t count, void *buf)
 
 static int32_t reader_term(int16_t handle, int32_t count, void *buf)
 {
-    return fread(buf, 1, count, handles[handle].fd);
+    /* MGCMD: one line per read, terminator stripped */
+    FILE *fd = handles[handle].fd;
+    uint8_t *p = buf;
+    int32_t n = 0;
+    int c;
+
+    while (n < count && (c = fgetc(fd)) != EOF) {
+        if (c == '\r') {
+            if ((c = fgetc(fd)) != '\n' && c != EOF)
+                ungetc(c, fd);
+            break;
+        }
+        if (c == '\n')
+            break;
+        p[n++] = c;
+    }
+
+    if (n == 0 && feof(fd)) {
+        static int eof_reads = 0;
+        if (++eof_reads > 1)
+            exit(0);
+    }
+    return n;
 }
 
 int32_t Fopen(char* fname, int16_t mode)
@@ -1061,7 +1083,7 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
         default:
         {
             fprintf(stderr, "unknown GEMDOS call (0x%04x)\n", opcode);
-            exit(1);
+            retval = -32;
         }
             break;
     }

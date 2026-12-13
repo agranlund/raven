@@ -21,6 +21,8 @@ static uint32_t pd;
 /* Below the tinyalloc heap at 0x8000 */
 #define SYS_PD_ADDR     0x00007000
 #define PTERM0_ADDR     0x00006f00
+#define PRIVV_ADDR      0x00006e00
+#define SYS_STACK_TOP   0x00006e00
 #if defined(_MSC_VER) || defined(WIN32)
 #include <windows.h>
 LARGE_INTEGER performancecounter_frequency;
@@ -41,6 +43,31 @@ uint32_t cpu_init(int argc, char **argv, char **envp)
     /* Programs that end with rts (Alcyon cp68, ...) return to Pterm0() */
     WRITE_WORD(ram, PTERM0_ADDR + 0, 0x4267);   /* clr.w -(sp) */
     WRITE_WORD(ram, PTERM0_ADDR + 2, 0x4e41);   /* trap #1     */
+
+    /* Same as TOS, user mode "move sr,<ea>" is patched to "move ccr,<ea>" and retried */
+    {
+        static const uint16_t priv[] = {
+            0x2f00,                 /*     move.l  d0,-(sp)        */
+            0x2f08,                 /*     move.l  a0,-(sp)        */
+            0x206f, 0x000a,         /*     movea.l 10(sp),a0       */
+            0x3010,                 /*     move.w  (a0),d0         */
+            0x0240, 0xffc0,         /*     andi.w  #$ffc0,d0       */
+            0x0c40, 0x40c0,         /*     cmpi.w  #$40c0,d0       */
+            0x660a,                 /*     bne.s   fail            */
+            0x08d0, 0x0001,         /*     bset    #1,(a0)         */
+            0x205f,                 /*     movea.l (sp)+,a0        */
+            0x201f,                 /*     move.l  (sp)+,d0        */
+            0x4e73,                 /*     rte                     */
+            0x3f3c, 0xffff,         /* fail: move.w #-1,-(sp)      */
+            0x3f3c, 0x004c,         /*     move.w  #$4c,-(sp)      */
+            0x4e41,                 /*     trap    #1  (Pterm)     */
+        };
+        for (int i = 0; i < sizeof(priv) / sizeof(priv[0]); i++)
+        {
+            WRITE_WORD(ram, PRIVV_ADDR + 2 * i, priv[i]);
+        }
+        WRITE_LONG(ram, 8 * 4, PRIVV_ADDR);
+    }
 
 #if defined(_MSC_VER) || defined(WIN32)
     QueryPerformanceFrequency(&performancecounter_frequency);
@@ -502,6 +529,12 @@ void cpu_callback_pc_changed(uint32_t pc)
 
 void cpu_callback_trap(uint32_t vector)
 {
+    /* exceptions on the system stack */
+    if(!(m68k_get_reg(NULL, M68K_REG_SR) & 0x2000))
+    {
+        m68k_set_reg(M68K_REG_ISP, SYS_STACK_TOP);
+    }
+
     switch(vector)
     {
         case 0x10:  /* LINEA */

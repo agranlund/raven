@@ -50,7 +50,6 @@ BINARIES = \
 				$(foreach f, $(call rwildcard,$(ABIN),*.prg), $(subst $(ABIN),,$(f)))
 
 OBJECTS	= \
-				./main.o 		\
 				./cpu.o  		\
 				./gemdos.o  	\
 				./bios.o  		\
@@ -91,13 +90,20 @@ endef
 #
 # Target definition (final binaries)
 define target_binary
-$(call fullname, $f) : $(call bobject,$f) $(OBJECTS)
+$(call fullname, $f) : $(call bobject,$f) ./main.o $(OBJECTS)
 				mkdir -p $(BUILDDIR)/$(call targname,$f)
-				$(LD) $(LDFLAGS) $(OBJECTS) $(call bobject,$f) $(LIBS) -o $(call fullname, $f)
+				$(LD) $(LDFLAGS) ./main.o $(OBJECTS) $(call bobject,$f) $(LIBS) -o $(call fullname, $f)
 endef
 
-all: $(targets)
+XTOS =			$(BUILDDIR)/xtos$(SUFFIX)
+
+all: $(targets) $(XTOS)
 				$(info $(targets))
+
+# Generic runner: xtos [-e NAME=VALUE]... program [args...]
+$(XTOS):		./xtos.o $(OBJECTS)
+				mkdir -p $(BUILDDIR)
+				$(LD) $(LDFLAGS) ./xtos.o $(OBJECTS) $(LIBS) -o $(XTOS)
 
 # Generates actual targets (see definitions above)
 $(foreach f, $(BINARIES), $(eval $(target_binary)))
@@ -113,7 +119,7 @@ $(INCBIN):	incbin.c
 
 # GTFO
 clean:
-				rm -f $(INCBIN) $(OBJECTS) \
+				rm -f $(INCBIN) ./main.o ./xtos.o $(XTOS) $(OBJECTS) \
 				$(foreach f, $(BINARIES), \
 				rm -f $(call bobject, $f); \
 				rm -f $(call bsource, $f); \
