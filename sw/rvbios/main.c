@@ -327,6 +327,14 @@ int setup(void)
 	Main
 ----------------------------------------*/
 
+#if 0
+static void softload_prg(void) {
+	const char* fname = "c:\\raven\\tos.prg";
+	if (Fattrib(fname, 0, 0) >= 0) {
+		Pexec(0, fname, "", NULL);
+	}
+}
+
 static void softload_rom(void) {
 	uint32_t* dst;
 	uint32_t log_addr;
@@ -378,6 +386,7 @@ static void softload_rom(void) {
 	raven()->cache_Off();
 	((void(*)(void))0xE00000UL)();
 }
+#endif
 
 static bool is_tsr_only(void) {
 
@@ -445,17 +454,20 @@ long supermain()
 		bootscreen_off();
 	}
 
-	/* softload rom image */
+#if 0	
+	/* optional boot program */
 	if (!tsr_only) {
+		softload_prg();
 		softload_rom();
 	}
+#endif
 
 	return 1;
 }
 
 long main() {
 	if (Supexec(supermain)) {
-		Ptermres(_PgmSize + 1024, 0);
+		Ptermres(_PgmSize, 0);
 	}
 	return 0;
 }
