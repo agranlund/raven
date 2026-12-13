@@ -2,6 +2,3 @@ Raven 68060
 Hardware and software binary release
 
 xxxxxx:
-
-  software:
-    - bmp2img: convert bmp -> ximg for Thing desktop wallpaper
