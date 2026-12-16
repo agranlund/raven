@@ -85,11 +85,12 @@ int main(int args, char* argv[])
         return -2;
     }
 
+    memset(fbuf, 0xff, sizeof(fbuf));
     uint32_t fosize = loadfile(fo_name, &fbuf[0]);
     uint32_t align = (4 * 1024);
-    uint32_t fistart = (fosize + align - 1) & ~(align - 1); 
+    uint32_t fistart = (fosize + align - 1) & ~(align - 1);
     uint32_t fisize = loadfile(fi_name, &fbuf[fistart]);
-    fosize = fistart + fisize;
+    fosize = (fistart + fisize + align - 1) & ~(align - 1);
     if (fisize == 0) {
         return -3;
     }
