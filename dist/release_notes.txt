@@ -2,3 +2,11 @@ Raven 68060
 Hardware and software binary release
 
 xxxxxx:
+  rom:
+    - built in IDE driver based on EmuTOS.
+	  Activated when:
+	  - not running emutos (ex: TOS4.04 or MagiC)
+	  - no 3rd party driver installed, or IDE interface is little-endian
+
+     As in, a 3rd party bootsector driver will be prioritize when available
+	 and possible to use.

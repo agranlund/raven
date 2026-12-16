@@ -24,7 +24,6 @@ The files need to execute in a particular order.
 Use "tools/autosort.prg" to assign execution order.
 
 Example autorun order:
- rvbios.prg
  xboot.prg
  magxboot.prg  <- if using MagiC
  rnova.prg
@@ -33,9 +32,6 @@ Example autorun order:
  rvsnd.prg
  mint.prg  <- if using MiNT
 
-
-RVBIOS.PRG   : Raven xbios extension
- Needs to be first, or _very_ early in the boot process.
 
 RVNOVA.PRG   : Graphics driver
  Early in the boot process.
