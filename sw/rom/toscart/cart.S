@@ -24,100 +24,26 @@ start:
 
 //; application cartridge magic
     dc.l    0xABCDEF42
-    dc.l    hdr_init0               //; ca_next
-    dc.l    0                       //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
 
-//; raven special at cart offset 0x20
-.global hdr_raven
-hdr_raven:
-    dc.l    0x5241564E              //; RAVN
-    dc.l    VERSION                 //; yyyymmdd
-    dc.l    run_initd
-    dc.l    run_init0
-    dc.l    run_init1
-    dc.l    run_init2
-    dc.l    run_init3
-    dc.l    run_init4
-    dc.l    run_inita
-    dc.l    0
-    dc.l    0
-    dc.l    0
-    dc.l    0
-    dc.l    0
-    dc.l    0
-    dc.l    0
+//; rvbios.bin
+    dc.l    0               			//; ca_next
+    dc.l    run_init3+FLG_INIT3     	//; ca_init
+    dc.l    0                       	//; ca_run
+    dc.w    0                       	//; ca_time
+    dc.w    0                       	//; ca_date
+    dc.l    prg_rvbios_end-prg_rvbios   //; ca_size
+    .ascii  "RVBIOS.BIN"                //; ca_name[14]
+    .byte   0,0,0,0
 
-//; program headers at offset 0x60
-.global hdr_init0
-hdr_init0:
-    dc.l    hdr_init1               //; ca_next
-    dc.l    run_init0+FLG_INIT0     //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
-    dc.l    0
-.global hdr_init1
-hdr_init1:
-    dc.l    hdr_init2               //; ca_next
-    dc.l    run_init1+FLG_INIT1     //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
-    dc.l    0
-.global hdr_init2
-hdr_init2:
-    dc.l    hdr_init3               //; ca_next
-    dc.l    run_init2+FLG_INIT2     //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
-    dc.l    0
-.global hdr_init3
-hdr_init3:
-    dc.l    hdr_init4               //; ca_next
-    dc.l    run_init3+FLG_INIT3     //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
-    dc.l    0
-.global hdr_init4
-hdr_init4:
-    dc.l    0                       //; ca_next
-    dc.l    run_init4+FLG_INIT4     //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
-    dc.l    0
-    dc.l    0
 .global hdr_last
 hdr_last:
-    dc.l    0                       //; ca_next
-    dc.l    0                       //; ca_init
-    dc.l    0                       //; ca_run
-    dc.w    0                       //; ca_time
-    dc.w    0                       //; ca_date
-    dc.l    0                       //; ca_size
-    dc.l    0                       //; ca_name
+    dc.l    0                       	//; ca_next
+    dc.l    0                       	//; ca_init
+    dc.l    0                       	//; ca_run
+    dc.w    0                       	//; ca_time
+    dc.w    0                       	//; ca_date
+    dc.l    0                       	//; ca_size
+    dc.l    0                       	//; ca_name
     dc.l    0
     dc.l    0
 
@@ -158,10 +84,16 @@ run_init1:
 //; ------------------------------------------------------------
 .global run_init3
 run_init3:
-    //; install reset resident code.
-    //; runs after disk boot and just before auto programs
-    bsr rr_nuke
-    bsr rr_install
+	//; run rvbios.bin
+    movem.l d0-d7/a0-a6,-(sp)
+	movea.l #prg_rvbios,a0
+    bsr     util_exec
+    //; _bootdev may have changed
+	move.w  0x446.w,-(sp)
+    move.w  #14,-(sp)
+    trap    #1                      //; Dsetdrv(_bootdev)
+    addq.l  #4,sp
+    movem.l (sp)+,d0-d7/a0-a6
     rts
 
 //; ------------------------------------------------------------
@@ -172,40 +104,11 @@ run_init4:
     rts
 
 //; ------------------------------------------------------------
-//; Inita, before auto folder programs
+//; Inita, after dmaboot and before auto folder
 //; ------------------------------------------------------------
-
-
-    .align 2
-empty_string:       .asciz ""
-    .align 2
-rvbios_fname:       .asciz "RVBIOS.BIN"
-    .align 2
-rvbios_fname_old:   .asciz "C:\\AUTO\\RVBIOS.PRG"
-
-    .align 4
 .global run_inita
 run_inita:
-    movem.l d0-d7/a0-a6,-(sp)
-    //; remove old rvbios.prg from auto folder
-    move.l  #rvbios_fname_old,-(sp)
-    move.w  #65,-(sp)
-    trap    #1                      // Fdelete()
-    addq.l  #6,sp
-    //; try rvbios.bin on disk
-    move.l  #0,-(sp)                //; env
-    move.l  #empty_string,-(sp)     //; cmdline
-    move.l  #rvbios_fname,-(sp)     //; filename
-    move.w  #0,-(sp)                //; PE_LOADGO
-    move.w  #75,-(sp)
-    trap    #1                      //; Pexec()
-    lea     16(sp),sp
-    cmp.l   #0,d0
-    beq.s   3f
-    //; run rvbios.bin in rom
-2:  movea.l #prg_rvbios,a0
-    bsr     util_exec
-3:  movem.l (sp)+,d0-d7/a0-a6
+    bsr rr_nuke
     rts
 
 
@@ -214,6 +117,8 @@ run_inita:
 //; utility functions
 //;
 //; ------------------------------------------------------------
+empty_string:       .asciz ""
+	.align 4
 
 .global util_flushcache
 util_flushcache:
@@ -413,6 +318,5 @@ rr_nuke:
 .global prg_rvbios
 prg_rvbios:
     .incbin "rvbios.bin"
-    .align 4
 prg_rvbios_end:
-
+    .align 4

@@ -27,12 +27,21 @@
 #define RVBIOS_VERSION	0x00260406UL
 
 /* main.c */
-extern void		SetCookie(uint32_t id, uint32_t value);
+extern void		Setcookie(uint32_t id, uint32_t value);
 
 /* xbios.c */
 extern uint32_t xbc_gettime(void);
 extern int16_t	xbc_nvmaccess(uint16_t op, int16_t start, int16_t count, uint8_t* buffer);
 extern void     InstallXbios(void);
+
+/* ide.c */
+extern bool		IdeInit(void);
+extern bool		IdeDriverPresent(void);
+extern bool		IdeBootsectorDriverPresent(void);
+extern bool		IdeTwisted(void);
+extern bool		IdeInstalled(void);
+extern bool		InstallIde(void);
+extern void		UninstallIde(void);
 
 /* utils.s */
 extern uint16_t	ipl_set(uint16_t ipl);

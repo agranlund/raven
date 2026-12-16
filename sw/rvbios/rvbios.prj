@@ -20,6 +20,8 @@ dsp.s
 xbios.c
 eiffel.s
 dsplod.c
+ide.c
+idedrv.s
 setup\setup.c
 setup\form_vt.c
 setup\misc.c

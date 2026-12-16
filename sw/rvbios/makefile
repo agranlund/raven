@@ -19,6 +19,8 @@ OBJS = \
 	eiffel.o \
 	dsp.o \
 	dsplod.o \
+	ide.o \
+	idedrv.o \
 	sp060.o \
 	logo.o \
 	setup/setup.o \

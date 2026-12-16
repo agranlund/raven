@@ -441,6 +441,26 @@ long supermain()
 	/* install xbios extensions */
 	InstallXbios();
 	InstallCookies();
+
+	if (!IdeDriverPresent() && IdeInit()) {
+		/* if this is main-rom we'll need ide support right away */
+		/* if twisted we need our own driver active in tos also */
+		if (!tsr_only || IdeTwisted()) {
+			InstallIde();
+		}
+	}
+
+	/* set current drive to c: */
+	if (IdeDriverPresent()) {
+		if (!tsr_only) {
+			uint16_t bootdev = 2;
+			if (*_drvbits & (1 << bootdev)) {
+				*_bootdev = bootdev;
+				Dsetdrv(bootdev);
+			}
+		}		
+	}
+
 #endif    
 
 	/* setup screen */
@@ -461,6 +481,11 @@ long supermain()
 		softload_rom();
 	}
 #endif
+
+	/* prefer driver in bootsector when possible */
+	if (IdeInstalled() && !IdeTwisted() && IdeBootsectorDriverPresent()) {
+		UninstallIde();
+	}
 
 	return 1;
 }
