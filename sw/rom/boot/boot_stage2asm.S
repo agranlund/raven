@@ -135,6 +135,7 @@ vecKBD_MFP1I4:
 4:  move.b  #0x02,RV_PADDR_ACIA+ACIA_KEYB_CTRL  // acia ctrl: no interrupt, tx empty, rx empty
     move.l  (%sp)+,%d1                          // restore regs
     dbra.w  %d1,1b                              // next byte from fifo
+    bra.b   2b
 
 
 
