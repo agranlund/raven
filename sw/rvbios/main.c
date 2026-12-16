@@ -443,9 +443,7 @@ long supermain()
 	InstallCookies();
 
 	if (!IdeDriverPresent() && IdeInit()) {
-		/* if this is main-rom we'll need ide support right away */
-		/* if twisted we need our own driver active in tos also */
-		if (!tsr_only || IdeTwisted()) {
+		if (!tsr_only || IdeTwisted() || !IdeBootsectorDriverPresent()) {
 			InstallIde();
 		}
 	}
@@ -482,7 +480,7 @@ long supermain()
 	}
 #endif
 
-	/* prefer driver in bootsector when possible */
+	/* prefer driver in bootsector if possible */
 	if (IdeInstalled() && !IdeTwisted() && IdeBootsectorDriverPresent()) {
 		UninstallIde();
 	}
