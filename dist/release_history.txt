@@ -1,6 +1,11 @@
 Raven 68060
 Hardware and software binary release
 
+261217:
+  rom:
+    - built in IDE driver based on EmuTOS code.
+	  automatically active when no other driver is available.
+
 261213:
   rom:
     - added rom with TOS4.04
