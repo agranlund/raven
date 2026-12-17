@@ -1,5 +1,5 @@
 bin/*
-dsptools/asm56000c/asm56000
-dsptools/cldlod/cldlod
-dsptools/lod2p56/lod2p56
+asm56000/asm56000c/asm56000
+asm56000/cldlod/cldlod
+asm56000/lod2p56/lod2p56
 asm56300/

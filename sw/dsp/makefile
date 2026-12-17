@@ -4,9 +4,9 @@ OBJS = boot.p56
 A56 = bin/asm56k
 AFLAGS = -c 56301
 
-.PHONY: clean asm56k dsptools
+.PHONY: clean asm56k asm56000
 
-all: asm56k dsptools # $(OBJS)
+all: asm56k asm56000 # $(OBJS)
 
 asm56k:
 	make -C asm56k
@@ -16,12 +16,12 @@ asm56k:
 	cp asm56k/tools/lod2p56 bin/lod2p56
 	cp asm56k/tools/cldinfo bin/cldinfo
 
-dsptools:
-	make -C dsptools/asm56000c
-	make -C dsptools/cldlod
-	make -C dsptools/lod2p56
+asm56000:
+	make -C asm56000/asm56000c
+	make -C asm56000/cldlod
+	make -C asm56000/lod2p56
 	mkdir -p bin
-	cp dsptools/asm56000c/asm56000 bin/asm56000
+	cp asm56000/asm56000c/asm56000 bin/asm56000
 
 %.p56: %.asm $(DEPS)
 	$(A56) $(AFLAGS) -p $(basename $@).p56 $<
@@ -31,8 +31,8 @@ dsptools:
 
 clean:
 	make -C asm56k clean
-	rm -f dsptools/asm56000c/asm56000
-	rm -f dsptools/cldlod/cldlod
-	rm -f dsptools/lod2p56/lod2p56
+	rm -f asm56000/asm56000c/asm56000
+	rm -f asm56000/cldlod/cldlod
+	rm -f asm56000/lod2p56/lod2p56
 	rm -f $(OBJS) $(OBJS:.p56=.lod) $(OBJS:.p56=.a56) $(OBJS:.p56=.c56)
 	rm -f bin/*
