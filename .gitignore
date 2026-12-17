@@ -46,6 +46,7 @@ sw/isa/drivers/picogus/pgusinit/*.prg
 sw/tools/setenv/*
 sw/tools/autoexec/*
 sw/tools/flash/*.ttp
+sw/tools/bmp2img/bmp2img
 sw/tools/serial.cpx/*.cpx
 sw/tools/serial.cpx/*.bin
 local/*
