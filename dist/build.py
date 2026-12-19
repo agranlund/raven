@@ -24,7 +24,7 @@ CACHE = HERE / "cache"
 TEMP  = CACHE / "tmp"
 OLD   = HERE / "old"
 
-PACKAGE_API = ["src", "dst", "copy", "delete", "rename", "patch", "make", "run", "github", "url", "log"]
+PACKAGE_API = ["src", "dst", "copy", "delete", "rename", "patch", "eol", "make", "run", "github", "url", "log"]
 
 
 class BuildError(Exception):
@@ -33,10 +33,14 @@ class BuildError(Exception):
 
 _src  = None
 _dst  = None
+_eol  = []
+_logf = None
 
 
 def log(msg):
     print(msg, flush=True)
+    if _logf:
+        _logf.write(msg + "\n")
 
 
 # -------------------------------------------------------------------
@@ -197,6 +201,26 @@ def rename(old, new):
     log(f"  ren   {a.relative_to(OUT)} -> {b.relative_to(OUT)}")
 
 
+# lf/cr/mixed -> crlf, files with control bytes are left alone
+def eol(pattern):
+    matches = sorted(glob.glob(str(_out(pattern, _dst)), recursive=True))
+    if not matches:
+        raise BuildError(f"eol: nothing matches '{pattern}'")
+    for m in matches:
+        m = Path(m)
+        for f in ([m] if m.is_file() else sorted(m.rglob("*"))):
+            if not f.is_file():
+                continue
+            data = f.read_bytes()
+            if not data or any(c < 9 or 13 < c < 32 for c in data):
+                continue
+            conv = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n").replace(b"\n", b"\r\n")
+            if conv != data:
+                f.write_bytes(conv)
+                _eol.append(str(f.relative_to(OUT)))
+                log(f"  eol   {f.relative_to(OUT)}")
+
+
 def patch(path, find, replace):
     file = _out(path, _dst)
     a = bytes.fromhex(find)
@@ -220,7 +244,12 @@ def make(path, *args):
 
 
 def run(*args):
-    subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
+    args = [str(a) for a in args]
+    p = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    for line in p.stdout:
+        log(line.rstrip("\n"))
+    if p.wait():
+        raise subprocess.CalledProcessError(p.returncode, args)
 
 
 # -------------------------------------------------------------------
@@ -258,6 +287,11 @@ def build_package(name):
     _dst  = None
     env = {n: globals()[n] for n in PACKAGE_API}
     exec(compile(file.read_text(), str(file), "exec"), env)
+
+
+def write_eol_list(fname):
+    fname.write_text("\n".join(_eol) + "\n")
+    log(f"wrote {fname.name}")
 
 
 def zip_output(zname):
@@ -310,11 +344,17 @@ def main():
         shutil.rmtree(CACHE, ignore_errors=True)
         for f in HERE.glob("raven_*.zip"):
             f.unlink()
+        for f in HERE.glob("raven_*.log"):
+            f.unlink()
         return
 
     if "--publish" in flags:
         publish(sorted(HERE.glob("raven_*.zip"))[-1])
         return
+
+    global _logf
+    zname = HERE / time.strftime("raven_%Y%m%d.zip")
+    _logf = open(zname.with_suffix(".log"), "w", buffering=1)
 
     try:
         if args:
@@ -338,11 +378,12 @@ def main():
             log(f"\nerror in package '{name}': {e}")
             sys.exit(1)
 
+    write_eol_list(HERE / "files_eol.txt")
+
     write_file_list(HERE / "files_out.txt")
 
     if not args:
         write_changes(HERE / "files_changed.txt")
-        zname = HERE / time.strftime("raven_%Y%m%d.zip")
         zip_output(zname)
         if "--release" in flags:
             publish(zname)

@@ -29,8 +29,10 @@ dist/out
 dist/cache
 dist/files_out.txt
 dist/files_changed.txt
+dist/files_eol.txt
 dist/old
 dist/*.zip
+dist/*.log
 get_atari.sh
 rvst.zip
 sw/rom/srec_test/*
