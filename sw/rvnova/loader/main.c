@@ -157,9 +157,9 @@ void drv_postload(void) {
 }
 
 /*----------------------------------------
-	Patch vdi
+	Patch emulator.prg
 ----------------------------------------*/
-const unsigned char vdi_patch_cache[] = {
+const unsigned char emu_patch_cache[] = {
     0x30, 0x28, 0x00, 0x88,                 /*      move.w   (0x88,a0),d0    <- rts */
     0xb0, 0x7c, 0x00, 0x14,                 /*      cmp.w    #0x14,d0               */
     0x6d, 0x16,                             /*      blt.b    .1                     */
@@ -176,19 +176,26 @@ const unsigned char vdi_patch_cache[] = {
     0x4e, 0x75                              /* 2:   rts                             */
 };
 
-void vdi_patch(BASEPAGE* bp) {
+void emu_patch(BASEPAGE* bp) {
     long i;
 
     /* patch cache controls */
     if (cpu >= 40) {
-        for (i=0; i<bp->p_tlen - sizeof(vdi_patch_cache); i+=2) {
-            if (memcmp(vdi_patch_cache, &bp->p_tbase[i], sizeof(vdi_patch_cache)) == 0) {
+        for (i=0; i<bp->p_tlen - sizeof(emu_patch_cache); i+=2) {
+            if (memcmp(emu_patch_cache, &bp->p_tbase[i], sizeof(emu_patch_cache)) == 0) {
                 bp->p_tbase[i +  0] = 0x4e; bp->p_tbase[i +  1] = 0x75; /* rts */
                 bp->p_tbase[i + 34] = 0x4e; bp->p_tbase[i + 35] = 0x75; /* rts */
                 break;
             }
         }
     }
+}
+
+/*----------------------------------------
+	Patch sta_vdi.prg
+----------------------------------------*/
+void vdi_patch(BASEPAGE* bp) {
+    long i;
 
     /* replace card name from infoline */
     if ((strnicmp(inf.drvpath, "MACH", 4) != 0) && (strnicmp(inf.drvpath, "ET4000", 6) != 0)) {
@@ -287,7 +294,13 @@ long supermain()
         /* start driver */
         screen_off();
 		sprintf(fname, "%s\\%s\\%s", path_nova, inf.drvpath, path_emulator);
-		result = Pexec(PE_LOADGO, fname, "", 0L);
+		result = Pexec(PE_LOAD, fname, "", 0L);
+        if (result < 0) {
+            goto fail;
+        }
+        emu_patch((BASEPAGE*)result);
+        FlushCache(cpu);
+        result = Pexec(PE_GO_FREE, 0, (const void*)result, 0L);
         if (result < 0) {
             goto fail;
         }
