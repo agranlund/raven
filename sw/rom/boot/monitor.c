@@ -653,10 +653,10 @@ static void showRegs(regs_t* regs)
     fmt("\n d1: %l  d3: %l  d5: %l  d7: %l", regs->d1, regs->d3, regs->d5, regs->d7);
     fmt("\n a0: %l  a2: %l  a4: %l  a6: %l", regs->a0, regs->a2, regs->a4, regs->a6);
     fmt("\n a1: %l  a3: %l  a5: %l  a7: %l", regs->a1, regs->a3, regs->a5, regs->a7);
-    fmt("\n pc: %l  sr: %w                   usp: %l", regs->pc, regs->sr, regs->usp);
-    fmt("\nvbr: %l  tc: %l srp: %l urp: %l", regs->vbr, regs->tc, regs->srp, regs->urp);
+    fmt("\n pc: %l  sr: %w     vbr: %l usp: %l", regs->pc, regs->sr, regs->vbr, regs->usp);
+    fmt("\nsfc: %w     dfc: %w     srp: %l urp: %l", regs->sfc, regs->dfc, regs->srp, regs->urp);
     fmt("\ndt0: %l dt1: %l it0: %l it1: %l", regs->dtt0, regs->dtt1, regs->itt0, regs->itt1);
-    fmt("\npcr: %l bcr: %l ccr: %l\n", regs->pcr, regs->buscr, regs->cacr);
+    fmt("\n tc: %l pcr: %l bcr: %l ccr: %l\n", regs->tc, regs->pcr, regs->buscr, regs->cacr);
 }
 
 static void cmdRegs(int args, char* argv[]) {
