@@ -25,7 +25,11 @@ sw/rom/boot/*.ram
 sw/rom/*.bin
 sw/rom/emucon2.tos
 sw/rom/mkrom
-dist/raven/*
+dist/out
+dist/cache
+dist/files_out.txt
+dist/files_changed.txt
+dist/old
 dist/*.zip
 get_atari.sh
 rvst.zip

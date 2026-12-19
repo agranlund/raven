@@ -1,0 +1,25 @@
+dst("c:/raven")
+src("sw/tools", build=True)
+copy("mon/mon.tos")
+copy("mon/readme.txt", "mon.txt")
+copy("cacheon/cacheon.prg")
+copy("cacheoff/cacheoff.prg")
+copy("resetnvm/resetnvm.prg")
+copy("flash/flash.ttp")
+copy("serial.cpx/serial.cpx", "c:/cpx/")
+
+dst("c:/tools/fpu_emu")
+copy("fpu_emu/fpemu.prg")
+copy("fpu_emu/fpemu.txt")
+
+dst("c:/tools/fat32")
+copy("fat32/fat32.prg")
+copy("fat32/readme.txt")
+
+dst("c:/tools/ymodem")
+copy("ymodem/ymodem.tos")
+copy("ymodem/readme.txt")
+
+dst("c:/tools/bmp2img")
+copy("bmp2img/bmp2img.tos")
+copy("bmp2img/readme.txt")

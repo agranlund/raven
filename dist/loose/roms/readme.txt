@@ -25,7 +25,7 @@ rom_dbg.bin
  (c) 1999 Caldera Thin Clients, Inc.
  (c) 1987 Digital Research, Inc.
 
- EmuTOS is distributed under GPLv2, see license.gpl for details
+ EmuTOS is distributed under GPLv2, see licenses/gpl2.txt for details
 
 ----------------------------------------------------------------------------------
  Disassembler module for the M680x0 microprocessor family

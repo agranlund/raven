@@ -1,0 +1,6 @@
+src("sw/isa/drivers/picogus/pgusinit")
+make("sw/isa/drivers/picogus/pgusinit", "-f", "Makefile-atari", "clean")
+make("sw/isa/drivers/picogus/pgusinit", "-f", "Makefile-atari")
+dst("c:/raven/drivers/picogus")
+copy("pgusinit.prg")
+copy("README.md", "readme.txt")

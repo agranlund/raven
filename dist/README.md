@@ -1,32 +1,28 @@
 # dist
 
 This is the tooling I use to build and publish the Raven release packages.
+https://github.com/agranlund/raven/releases
 
-It is **not** a distribution itself. If you're looking for ready-made files, use the [Releases](https://github.com/agranlund/raven/releases) page on Github.
+`make` build the release into the `out/` folder, creates the zip, but does not publish to github.
 
-`make release` builds ROMs, software and firmware from the rest of this repository, assembles the release folder, zips it and uploads it to GitHub as `Raven.<date>`.
+`make release` same as make but publishes the release to github
 
-`make release-test` does everything except the upload.
-
-It is written for my own development machine and isn't expected to run anywhere else without adjustments.
+`make clean` clean temp and cache folders
 
 
-## What the build does
-- Builds the ROM images and baremetal srec programs
-- Builds rvbios, rvnova, rvsnd, the ISA drivers and TOS tools
-- Picks up pre-built hardware outputs (gerbers, BOMs) and CPLD/keyboard-controller firmware
-- Unpacks the parts needed from `3rdparty/` and patches some of them for 68060 compatibility (`tools/`)
-- Zips the result and creates the GitHub release
+It is written for my own development machine and may or may not work anywhere else without adjustments.
+
+Each thing in the release is a small script in `packages/`. The folders in `packages/` only group them; each script says where its files go with `dst()`, where `c:/` maps to `drive_c/` in the output. `release.list` defines which packages are included.
 
 ## Contents
 |||
 |------|----------|
-|`Makefile`|Release build and upload|
+|`build.py`|Packaging script|
+|`release.list`|Packages included in the release|
+|`packages/`|One script per package|
 |`3rdparty/`|Third-party software bundled into the release, kept as the original archives|
-|`tools/`|Small host tools that patch bundled third-party binaries for 060|
-|`readme_*.txt`|Readmes that end up inside the release package|
-|`release_notes.txt`|Text shown on the GitHub release page|
+|`loose/`|Loose files that will end up in release|
+|`release_notes.txt`|Changelog for current release only|
 |`release_history.txt`|Changelog shipped with the package (`history.txt`)|
-|`license.gpl`|License text shipped with the package|
 
 Bundled third-party software keeps their own readme and license.

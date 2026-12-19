@@ -109,21 +109,23 @@ raven/cacheoff      : disable cpu caches
 raven/castaway      : Atari ST emulation
 raven/eiffel        : configuration software for keyboard/mouse/fan
 raven/flash         : ROM flash utility
-raven/fpemu         : FPU emulator for 68LC060 users
 raven/mon           : raven monitor/debugger
 raven/resetnvm      : reset NVRAM
-raven/ymodem        : serial port file transfer
 
 tools/autoexec      : autoexec with support for commandline parameters
 tools/autosort      : utility to set file order in auto folder
+tools/bmp2img       : convert 24bit bmp to 8bpp img, for Thing wallpapers
 tools/emucon2       : EmuTOS console as standalone application
+tools/fat32         : FAT32 driver for TOS
+tools/fpu_emu       : 68060 FPU emulator for 68LC060 users
 tools/fpupatch      : remove SFP-004 detection from PureC applications
 tools/gsxbmix       : gsxb volume mixer, compatible with rvsnd
 tools/setenv        : environment variables for TOS
 tools/setflags      : utility to set program flags
-tools/thingpal      : convert nova_col palette to Photoshop and ThingImg
 tools/xboot32e      : boot manager, patched for 060
 tools/xcontrol      : Atari control panel + general.cpx patched for 060
+tools/ymodem        : serial port file transfer
+
 cpx/serial.cpx      : Serial port control panel extension
 
 
@@ -139,9 +141,17 @@ autoexec
 (c) 2023 Vinz/MPS
 https://github.com/vinz6751/setenv
 
+bmp2img
+(c) 2026 Anders Granlund
+https://github.com/agranlund/raven
+
 crosstos
 (c) Peter Persson:
 https://bitbucket.org/pep-entral/crosstos/src/master/
+
+emucon2
+(c) The EmuTOS development team
+https://github.com/emutos/emutos
 
 EmuTOS
 (c) The EmuTOS development team
@@ -164,10 +174,23 @@ eneh
 (c) 2001-2002 Dr. Thomas Redelberger
 https://hardware.atari.org/ether/
 
+fat32
+(c) 2026 Anders Granlund
+(c) 20xx, ChaN
+https://github.com/agranlund/raven
+
 fpsp/isp
 M68060 Software Package (c) Motorola Inc.
 https://github.com/mikrosk/ct60tos
 https://github.com/freemint/freemint
+
+fpu_emu
+(c) 2022-2024 Anders Granlund
+(c) 2013 Tetsuya Isaki
+(c) 1995 Gordon W. Ross
+(c) 1995 Ken Nakata
+(c) 1992, 1993 The Regents of the University of California
+https://github.com/agranlund/raven
 
 fpupatch
 (c) 1993 Hartmut Pfitzinger

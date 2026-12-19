@@ -1,0 +1,11 @@
+src("sw/isa/drivers/ne2000/ethernec")
+dst("c:/raven/drivers/ne2000")
+copy("ENEH.MIF", "eneh.xif")
+copy("ENEH.STX")
+copy("ETHERNE.TXT")
+copy("COPYING.TXT")
+
+src("sw/tools/uiptools")
+make("sw/tools/uiptools")
+copy("uip.tos")
+copy("uip.txt")
