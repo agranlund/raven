@@ -107,6 +107,12 @@ start:
     move.l  #rom_vectors,%d0        // use rom vectors
     nop
     movec   %d0,%vbr
+	nop
+	moveq.l	#5,%d0
+	nop
+	movec	%d0,%sfc
+	movec	%d0,%dfc
+	nop
     moveq.l #0,%d0
     nop
     movec   %d0,%vbr                // reset vbr
