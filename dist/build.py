@@ -295,7 +295,8 @@ def publish(zname):
     tag = "Raven." + zname.stem.split("_")[1]
     OLD.mkdir(exist_ok=True)
     shutil.copy2(zname, OLD)
-    run("gh", "release", "create", tag, "--notes-file", ROOT / "dist" / "release_notes.txt")
+    subprocess.run(["gh", "release", "delete", tag, "--cleanup-tag", "-y"], cwd=ROOT)
+    run("gh", "release", "create", tag, "--title", tag, "--notes-file", ROOT / "dist" / "release_notes.txt")
     run("gh", "release", "upload", tag, zname, "--clobber")
     log(f"published {zname.name} as {tag}")
 
