@@ -1,5 +1,5 @@
 dst("hardware")
-src("hw/raven/a2/production")
+src("/hw/raven/a2/production")
 copy("raven-a2_gerber.zip")
 copy("raven-a2_bom.md")
 copy("raven-a2_ibom.html")

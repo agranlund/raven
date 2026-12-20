@@ -1,0 +1,19 @@
+#Interface: en0
+#Address:   0  0  0  0
+#Gateway:   0  0  0  0
+#Netmask: 255255255  0
+#DNS:       0  0  0  0
+#DNS2:      0  0  0  0
+
+# Network is off by default.
+# Run c:\mint\setup\netconf\netconf.prg to set up manual ip or dhcp,
+# it will replace this file.
+#
+# Or edit by hand, examples:
+#
+# manual ip
+#exec u:/c/mint/sys/net/ifconfig.ttp en0 addr 192.168.0.211 netmask 255.255.255.0 up
+#exec u:/c/mint/sys/net/route.ttp add default en0 gw 192.168.0.1
+#
+# dhcp
+#exec u:/c/mint/sys/net/dhclient.ttp en0 -q -nw -lf /c/mint/sys/dhcp/lease -pf /c/mint/sys/dhcp/pid -sf /c/mint/sys/dhcp/script

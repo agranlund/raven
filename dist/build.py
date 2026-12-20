@@ -3,9 +3,11 @@
 # build.py              build everything in release.list and zip it
 # build.py --release    same, then backup the zip and publish a github release
 # build.py --publish    backup and publish the newest zip without building
-# build.py --clean      remove output, cache and zips
+# build.py --clean      remove output, cache, zips, logs and file lists
+# build.py --nobuild    skip packages that compile anything, no zip
 # build.py pkg [pkg..]  build only the named packages, no zip (wildcards ok)
 #
+import fnmatch
 import glob
 import os
 import shutil
@@ -24,13 +26,14 @@ CACHE = HERE / "cache"
 TEMP  = CACHE / "tmp"
 OLD   = HERE / "old"
 
-PACKAGE_API = ["src", "dst", "copy", "delete", "rename", "patch", "eol", "make", "run", "github", "url", "log"]
+PACKAGE_API = ["src", "dst", "copy", "delete", "junk", "rename", "patch", "eol", "make", "run", "github", "url", "log"]
 
 
 class BuildError(Exception):
     pass
 
 
+_pkg  = None
 _src  = None
 _dst  = None
 _eol  = []
@@ -47,9 +50,14 @@ def log(msg):
 # sources
 # -------------------------------------------------------------------
 
+# "/x" -> repo root, anything else relative to the package script's folder
+def _in(path):
+    return ROOT / path[1:] if path.startswith("/") else _pkg / path
+
+
 def src(path, build=False):
     global _src
-    p = ROOT / path
+    p = _in(path)
     if not p.exists():
         raise BuildError(f"src: {path} does not exist")
     if p.suffix.lower() == ".zip":
@@ -150,12 +158,16 @@ def dst(path):
     log(f"  dst   {_dst.relative_to(OUT)}")
 
 
+# python 3.8 glob has no case-insensitive option: "a" -> "[aA]"
+def _nocase(pattern):
+    return "".join(f"[{c.lower()}{c.upper()}]" if c.isalpha() else c for c in pattern)
+
+
 def copy(pattern, to=None):
-    if _src is None:
-        raise BuildError(f"copy: no src set")
-    matches = sorted(glob.glob(str(_src / pattern)))
+    base = ROOT if pattern.startswith("/") else _src
+    matches = sorted(glob.glob(str(base) + "/" + _nocase(pattern.lstrip("/"))))
     if not matches:
-        raise BuildError(f"copy: nothing matches '{pattern}' in {_src}")
+        raise BuildError(f"copy: nothing matches '{pattern}' in {base}")
     for m in matches:
         m = Path(m)
         if to is None or to.endswith("/") or len(matches) > 1:
@@ -163,7 +175,7 @@ def copy(pattern, to=None):
         else:
             target = _out(to, _dst)
         _copy(m, target)
-        log(f"  copy  {m.relative_to(_src)} -> {target.relative_to(OUT)}")
+        log(f"  copy  {m.relative_to(base)} -> {target.relative_to(OUT)}")
 
 
 def _copy(s, d):
@@ -191,6 +203,18 @@ def delete(pattern):
         log(f"  del   {m.relative_to(OUT)}")
 
 
+def junk(path="/"):
+    root = _out(path, _dst)
+    for f in sorted(root.rglob("*"), reverse=True):
+        n = f.name.lower()
+        if n in (".ds_store", "__macosx", "thumbs.db") or n.startswith("._"):
+            if f.is_dir():
+                shutil.rmtree(f)
+            else:
+                f.unlink()
+            log(f"  junk  {f.relative_to(OUT)}")
+
+
 def rename(old, new):
     a = _out(old, _dst)
     b = _out(new, _dst)
@@ -202,14 +226,17 @@ def rename(old, new):
 
 
 # lf/cr/mixed -> crlf, files with control bytes are left alone
-def eol(pattern):
+def eol(pattern, skip=()):
     matches = sorted(glob.glob(str(_out(pattern, _dst)), recursive=True))
     if not matches:
         raise BuildError(f"eol: nothing matches '{pattern}'")
+    skip = [_out(s, _dst) for s in skip]
     for m in matches:
         m = Path(m)
         for f in ([m] if m.is_file() else sorted(m.rglob("*"))):
             if not f.is_file():
+                continue
+            if any(f == s or s in f.parents for s in skip):
                 continue
             data = f.read_bytes()
             if not data or any(c < 9 or 13 < c < 32 for c in data):
@@ -240,7 +267,7 @@ def patch(path, find, replace):
 # -------------------------------------------------------------------
 
 def make(path, *args):
-    run("make", "-C", ROOT / path, *args)
+    run("make", "-C", _in(path), *args)
 
 
 def run(*args):
@@ -256,11 +283,32 @@ def run(*args):
 # build
 # -------------------------------------------------------------------
 
+PKGDIR = HERE / "packages"
+
+
+# a package is x.py, or a folder x/ holding x.py and its files
+def package_file(name):
+    f = PKGDIR / (name + ".py")
+    return f if f.exists() else PKGDIR / name / (Path(name).name + ".py")
+
+
+def all_packages():
+    names = []
+    for f in sorted(PKGDIR.rglob("*.py")):
+        name = str(f.relative_to(PKGDIR).with_suffix(""))
+        for d in f.parents:
+            if d == PKGDIR:
+                break
+            if (d / (d.name + ".py")).exists():
+                name = str(d.relative_to(PKGDIR)) if f == d / (d.name + ".py") else None
+                break
+        if name:
+            names.append(name)
+    return names
+
+
 def find_packages(pattern):
-    if pattern.endswith("**"):
-        pattern += "/*"
-    pkgdir = HERE / "packages"
-    found = [str(p.relative_to(pkgdir).with_suffix("")) for p in sorted(pkgdir.glob(pattern + ".py"))]
+    found = [n for n in all_packages() if fnmatch.fnmatchcase(n, pattern)]
     if not found:
         raise BuildError(f"no packages match '{pattern}'")
     return found
@@ -279,11 +327,17 @@ def read_list(file):
     return names
 
 
+def compiles(name):
+    text = package_file(name).read_text()
+    return "make(" in text or "build=True" in text
+
+
 def build_package(name):
-    global _src, _dst
-    file = HERE / "packages" / (name + ".py")
+    global _pkg, _src, _dst
+    file = package_file(name)
     log(f"[{name}]")
-    _src  = None
+    _pkg  = file.parent
+    _src  = _pkg
     _dst  = None
     env = {n: globals()[n] for n in PACKAGE_API}
     exec(compile(file.read_text(), str(file), "exec"), env)
@@ -346,6 +400,8 @@ def main():
             f.unlink()
         for f in HERE.glob("raven_*.log"):
             f.unlink()
+        for f in HERE.glob("files_*.txt"):
+            f.unlink()
         return
 
     if "--publish" in flags:
@@ -367,6 +423,11 @@ def main():
         log(f"error: {e}")
         sys.exit(1)
 
+    if "--nobuild" in flags:
+        for name in [n for n in names if compiles(n)]:
+            log(f"skip  {name}")
+        names = [n for n in names if not compiles(n)]
+
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
@@ -382,7 +443,7 @@ def main():
 
     write_file_list(HERE / "files_out.txt")
 
-    if not args:
+    if not args and "--nobuild" not in flags:
         write_changes(HERE / "files_changed.txt")
         zip_output(zname)
         if "--release" in flags:

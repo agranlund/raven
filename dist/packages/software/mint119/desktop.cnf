@@ -1,0 +1,42 @@
+# XaAES autostart programs and desktop, included from xaaes.cnf
+
+#####################################################################
+# start any other programs with run
+#
+#run <path>\<application>
+#run u:\opt\taskbar\taskbar.prg
+#run u:\c\system\strngsrv\strngsrv.prg
+
+run c:\mint\tools\toswin2\toswin2.app
+
+#####################################################################
+# system shell
+#
+#
+#---------- Thing -----------
+#
+setenv THINGDIR   u:\c\thing
+setenv AVSERVER	  "THING   "
+setenv FONTSELECT "THING   "
+shell = c:\thing\thing.app
+#
+#---------- Thing 1.27 -----------
+#
+#setenv THINGDIR   u:\c\thing127.e\thing
+#setenv AVSERVER	  "THING   "
+#setenv FONTSELECT "THING   "
+#shell = c:\thing127.e\thing\thing.app
+#
+#---------- Jinnee ----------
+#
+#setenv AVSERVER   "JINNEE  "
+#setenv FONTSELECT "JINNEE  "
+#
+#shell = c:\jinnee\jinnee.app
+#
+#--------- Teradesk ---------
+#
+#setenv AVSERVER   "DESKTOP "
+#setenv FONTSELECT "DESKTOP "
+#
+#shell = c:\mint\teradesk\desktop.prg

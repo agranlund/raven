@@ -1,9 +1,12 @@
-.PHONY: all release-test release publish clean
+.PHONY: all nobuild release-test release publish clean
 
 PYTHON = python3
 
 all:
 	$(PYTHON) build.py
+
+nobuild:
+	$(PYTHON) build.py --nobuild
 
 release-test: all
 

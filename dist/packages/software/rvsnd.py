@@ -1,4 +1,4 @@
-src("sw/rvsnd", build=True)
+src("/sw/rvsnd", build=True)
 
 dst("c:/rvsnd")
 copy("core/rvsnd.prg")

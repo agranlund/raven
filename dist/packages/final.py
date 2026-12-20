@@ -1,10 +1,9 @@
-src("dist")
-copy("release_history.txt", "/history.txt")
+copy("/dist/release_history.txt", "/history.txt")
+copy("licenses", "/")
 
-src("dist/loose")
-copy("*", "/")
-copy("firmware/readme.txt", "/firmware/a1/")
-copy("firmware/readme.txt", "/firmware/a2/")
-delete("/firmware/readme.txt")
-
-eol("c:/")
+# crlf for human readable text, mint is unix and stays lf
+eol("c:/**/*.txt",  skip=["c:/mint"])
+eol("c:/**/*.md",   skip=["c:/mint"])
+eol("c:/**/readme", skip=["c:/mint"])
+eol("c:/**/copying", skip=["c:/mint"])
+junk("/")

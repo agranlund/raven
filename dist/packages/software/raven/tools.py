@@ -1,5 +1,5 @@
 dst("c:/raven")
-src("sw/tools", build=True)
+src("/sw/tools", build=True)
 copy("mon/mon.tos")
 copy("mon/readme.txt", "mon.txt")
 copy("cacheon/cacheon.prg")

@@ -2,4 +2,6 @@
 + firmware/**
 + hardware/**
 + software/**
++ software/mint119
++ software/loose
 + final
