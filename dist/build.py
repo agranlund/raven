@@ -10,6 +10,7 @@
 import fnmatch
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -248,18 +249,34 @@ def eol(pattern, skip=()):
                 log(f"  eol   {f.relative_to(OUT)}")
 
 
-def patch(path, find, replace):
-    file = _out(path, _dst)
-    a = bytes.fromhex(find)
-    b = bytes.fromhex(replace)
+# hex bytes, ?? = ignore
+def patch(path, find, replace, required=True):
+    def hexpat(s):
+        s = "".join(s.split())
+        return [None if s[i:i + 2] == "??" else int(s[i:i + 2], 16) for i in range(0, len(s), 2)]
+    a = hexpat(find)
+    b = hexpat(replace)
     if len(a) != len(b):
         raise BuildError(f"patch: find and replace differ in length")
-    data = file.read_bytes()
-    i = data.find(a)
-    if i < 0:
+    rx = re.compile(b"".join(b"." if x is None else re.escape(bytes([x])) for x in a), re.DOTALL)
+    hits = 0
+    for m in sorted(glob.glob(str(_out(path, _dst)), recursive=True)):
+        m = Path(m)
+        for f in ([m] if m.is_file() else sorted(m.rglob("*"))):
+            if not f.is_file():
+                continue
+            data = bytearray(f.read_bytes())
+            found = [x.start() for x in rx.finditer(data)]
+            for i in found:
+                for k, x in enumerate(b):
+                    if x is not None:
+                        data[i + k] = x
+                log(f"  patch {f.relative_to(OUT)} at {i:08x}")
+            if found:
+                f.write_bytes(data)
+                hits += len(found)
+    if required and not hits:
         raise BuildError(f"patch: pattern not found in {path}")
-    file.write_bytes(data[:i] + b + data[i + len(a):])
-    log(f"  patch {path} at {i:08x}")
 
 
 # -------------------------------------------------------------------
