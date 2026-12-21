@@ -14,8 +14,8 @@ for zip, folder, name in cards:
     src(zip)
     copy(folder, name)
 
-    # remove 68030 cache functions, used by isa bus delay code
     patch(name + "/auto/emulator.prg",
+        desc    = "cache",
         find    = "30 28 00 88  b0 7c 00 14  6d 16  4e 7a 00 02  22 00  c2 bc ff ff fe fe  82 bc 00 00 08 08  4e 7b 10 02  4e 75"
                   "32 28 00 88  b2 7c 00 14  6d 04  4e 7b 00 02  4e 75",
         replace = "4e 75 00 88  b0 7c 00 14  6d 16  4e 7a 00 02  22 00  c2 bc ff ff fe fe  82 bc 00 00 08 08  4e 7b 10 02  4e 75"

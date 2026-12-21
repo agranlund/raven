@@ -48,7 +48,7 @@ copy("xcontrol/uk/xcontrol.acc", "c:/")
 src("xboot32E.zip")
 dst("c:/tools/xboot32e")
 copy("xboot.prg")
-# remove 68030 cache functions
 patch("xboot.prg",
+    desc    = "cache",
     find    = "20 3c 00 00 39 19  4e 7b 00 02  4e 75  20 3c 00 00 08 08  4e 7b 00 02  4e 75",
     replace = "4e 75 00 00 39 19  4e 7b 00 02  4e 75  4e 75 00 00 08 08  4e 7b 00 02  4e 75")
