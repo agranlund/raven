@@ -250,7 +250,7 @@ def eol(pattern, skip=()):
 
 
 # hex bytes, ?? = ignore
-def patch(path, find, replace, required=True):
+def patch(path, find, replace, required=True, desc=""):
     def hexpat(s):
         s = "".join(s.split())
         return [None if s[i:i + 2] == "??" else int(s[i:i + 2], 16) for i in range(0, len(s), 2)]
@@ -271,7 +271,7 @@ def patch(path, find, replace, required=True):
                 for k, x in enumerate(b):
                     if x is not None:
                         data[i + k] = x
-                log(f"  patch {f.relative_to(OUT)} at {i:08x}")
+                log(f"  patch {f.relative_to(OUT)} at {i:08x}" + (f" ({desc})" if desc else ""))
             if found:
                 f.write_bytes(data)
                 hits += len(found)
