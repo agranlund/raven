@@ -1,9 +1,7 @@
-src("freemint-latest-tt_falcon_clones.zip")
-copy("mint/1-19-*/*", "c:/mint/1-19-cur/")
-copy("guides/*.*", "c:/guides/")
-
+# 68060LC safe: kernel, drivers and xaaes from 02060, userland from st_ste + 000
 src("freemint-latest-02060.zip")
 copy("mint/1-19-cur", "c:/mint/")
+delete("c:/mint/1-19-cur/sys-root")
 delete("c:/mint/1-19-cur/040sp.prg")
 delete("c:/mint/1-19-cur/mint03*.prg")
 delete("c:/mint/1-19-cur/mint040.prg")
@@ -15,23 +13,33 @@ delete("c:/mint/1-19-cur/falcon")
 delete("c:/mint/1-19-cur/hades")
 delete("c:/mint/1-19-cur/milan")
 delete("c:/mint/1-19-cur/tt")
-rename("c:/mint/1-19-cur/sys-root", "c:/mint/sys")
-rename("c:/mint/sys/opt/gem/qed", "c:/tools/qed")
-for f in ["cops", "fsetter", "gemkfat", "gluestik", "mgw", "nohog2", "toswin2"]:
-    rename("c:/mint/sys/opt/gem/" + f, "c:/mint/tools/" + f)
-rename("c:/mint/sys/opt/gem/teradesk", "c:/mint/teradesk")
-delete("c:/mint/sys/opt")
+delete("c:/mint/1-19-cur/minix.xf?")
+delete("c:/mint/1-19-cur/audiodev.xd?")
+delete("c:/mint/1-19-cur/flop_raw.xd?")
+delete("c:/mint/1-19-cur/nfstderr.xd?")
 
+src("freemint-latest-st_ste.zip")
+copy("mint/1-19-*/sys-root", "c:/mint/sys")
+copy("guides/*.*", "c:/guides/")
+src("freemint-latest-000.zip")
+copy("mint/1-19-cur/sys-root", "c:/mint/sys")
+
+rename("c:/mint/sys/opt/gem/qed", "c:/tools/qed")
+rename("c:/mint/sys/opt/gem/teradesk", "c:/mint/teradesk")
+rename("c:/mint/sys/opt/gem", "c:/mint/tools")
+delete("c:/mint/sys/opt")
+delete("c:/mint/sys/bin/fsck.minix")
+delete("c:/mint/sys/bin/minit")
+delete("c:/mint/sys/bin/mflist")
+delete("c:/mint/sys/bin/mfsconf")
+delete("c:/mint/sys/bin/actrl")
+
+src("freemint-latest-02060.zip")
 dst("c:/mint/1-19-cur")
-for f, to in [("asix.xix",     "asix.xix"),
-              ("audiodev.xdd", "audiodev.xdd"),
-              ("flop_raw.xdd", "flop_raw.xdd"),
-              ("isofs.xfx",    "isofs.xfs"),
-              ("minix.xfx",    "minix.xfs"),
-              ("nfstderr.xdx", "nfstderr.xdd"),
-              ("picowifi.xix", "picowifi.xix")]:
-    copy("mint/1-19-cur/" + f, "drivers/" + to)
-    delete(f)
+
+for f in ["asix.xif", "ext2.xfs", "isofs.xfs", "nfs.xfs", "nfs3.xfs", "picowifi.xif", "plip.xif", "slip.xif"]:
+    copy("mint/1-19-cur/" + f[:-1] + "?", "drivers/" + f)
+    delete(f[:-1] + "?")
 
 src("/sw/isa/drivers/ne2000/ethernec")
 copy("ENEH.MIF", "drivers/eneh.xif")
@@ -46,7 +54,13 @@ run("python3", "dist/packages/software/mint119/nologo.py", "dist/out/drive_c/min
 src("netconf.zip")
 copy("mint/sys", "c:/mint/")
 copy("mint/setup/*", "c:/mint/setup/netconf/")
+
+src("gnubins.zip")
+copy("*", "c:/mint/sys/bin/")
+copy("bash", "c:/mint/sys/bin/sh.ttp")
+
 src(".")
+copy("net.cnf", "c:/mint/")
 copy("network.cnf", "c:/mint/")
 copy("sys.cnf", "c:/mint/")
 copy("desktop.cnf", "c:/mint/")

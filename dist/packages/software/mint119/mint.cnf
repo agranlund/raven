@@ -318,22 +318,12 @@ include u:/${BOOTDRIVE}/mint/sys.cnf
 
 setenv SLBPATH /${BOOTDRIVE}/mint/slb;/${BOOTDRIVE}/gemsys/
 
-# It is advisable to set this here to a preferred name of your
-# computer:
+# HOSTNAME, USERNAME, PATH, HOME, TEMP and SHELL are set in sys.cnf
 
-setenv HOSTNAME raven
-
-# Set a path for temporary files also can be useful:
-
-setenv TMPDIR u:/tmp
-
-# Default login variables. Leave them commented out, if you use
-# UNIX style login. If you're using plain MultiTOS and want to
-# run UNIX shells under TOSWIN, please uncomment it.
-
-setenv LOGNAME root
-setenv USER    root
-# PATH, HOME and SHELL are set in sys.cnf
+setenv USER    $USERNAME
+setenv LOGNAME $USERNAME
+setenv TMP     $TEMP
+setenv TMPDIR  $TEMP
 
 # This line (with proper pathname) is obligatory, if you're
 # going to use Thing Desktop.
@@ -351,8 +341,6 @@ setenv USER    root
 # programs or MinT executables.
 
 # 68040/68060 FPSP/ISP support package installers
-echo
-exec ${SYSDIR}040sp.prg
 echo
 exec ${SYSDIR}060sp.prg
 
@@ -377,37 +365,8 @@ exec ${SYSDIR}060sp.prg
 #exec u:/sbin/tzinit -l
 
 # Start network
-#
-# Run c:\mint\setup\netconf\netconf.prg to configure manual ip or dhcp.
-# It writes the included file below.
 
-include u:/${BOOTDRIVE}/mint/network.cnf
-
-# Or do it by hand instead:
-#
-# Replace XXX with your used interface name, e.g. "en0" or "rtk0".
-# Replace AAA.AAA.AAA.AAA with the IP address of your Atari.
-# Replace NNN.NNN.NNN.NNN with your network address, i.e. the IP address
-# of your Atari with the host portion set to zero (with the usual
-# 255.255.255.0 netmask that is AAA.AAA.AAA.0).
-# Replace BBB.BBB.BBB.BBB with the IP address of your router.
-# Remove the "#" at the beginning of the three lines.
-
-#exec u:/bin/ifconfig XXX addr AAA.AAA.AAA.AAA netmask 255.255.255.0 up
-#exec u:/bin/route add NNN.NNN.NNN.NNN XXX
-#exec u:/bin/route add default XXX gw BBB.BBB.BBB.BBB
-
-# ARAnyM uses its own script
-#exec u:/bin/bash u:/bin/eth0-config.sh
-#echo
-
-# Start Draconis to MiNT-Net gateway
-#exec u:/c/mint/tools/mgw/mgw.prg
-#echo
-
-# Start Gluestik
-#exec u:/c/mint/tools/gluestik/gluestik.prg
-#echo
+include u:/${BOOTDRIVE}/mint/net.cnf
 
 # Load USB kernel module
 #exec ${SYSDIR}usb/loader.prg
