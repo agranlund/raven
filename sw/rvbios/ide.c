@@ -34,7 +34,7 @@
 #include <mint/cookie.h>
 #include "rvbios.h"
 
-#define ENABLE_IDE	0
+#define ENABLE_IDE	1
 #define ENABLE_XHDI 1
 
 extern int16_t	ide_probe(volatile void* addr);					/* idedrv.s */
