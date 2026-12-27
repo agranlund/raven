@@ -480,7 +480,7 @@ static bool ide_init(void) {
  *
  *-----------------------------------------------------------------------------*/
 
-#define NUM_DRIVES		32
+#define NUM_DRIVES		16
 
 /* atari root sector */
 #define RS_ICDPART		0x156
