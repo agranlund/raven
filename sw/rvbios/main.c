@@ -437,7 +437,7 @@ long supermain()
         bootscreen();
     }
 
-#if !SETUP_ONLY    
+#if !SETUP_ONLY
 	/* install xbios extensions */
 	InstallXbios();
 	InstallCookies();
@@ -480,12 +480,16 @@ long supermain()
 	}
 #endif
 
+
+#if !SETUP_ONLY
 	/* prefer driver in bootsector if possible */
 	if (IdeInstalled() && !IdeTwisted() && IdeBootsectorDriverPresent()) {
 		UninstallIde();
 	}
-
 	return 1;
+#else
+	return 0;
+#endif	
 }
 
 long main() {
