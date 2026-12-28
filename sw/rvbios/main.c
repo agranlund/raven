@@ -98,6 +98,25 @@ void Setcookie(uint32_t c, uint32_t d)
 	jar[(cookies_used<<1)+1] = cookies_size;
 }
 
+/*----------------------------------------
+	Remove cookie
+----------------------------------------*/
+void Removecookie(uint32_t c)
+{
+	uint32_t* ptr = (uint32_t*) *((uint32_t*)0x5A0);
+	while (ptr[0] != 0) {
+		if (ptr[0] == c) {
+			do {
+				ptr[0] = ptr[2];
+				ptr[1] = ptr[3];
+				ptr += 2;
+			} while (ptr[-2] != 0);
+			return;
+		}
+		ptr += 2;
+	}
+}
+
 
 /*----------------------------------------
 	Locale
@@ -442,24 +461,8 @@ long supermain()
 	InstallXbios();
 	InstallCookies();
 
-	if (!IdeDriverPresent() && IdeInit()) {
-		if (!tsr_only || IdeTwisted() || !IdeBootsectorDriverPresent()) {
-			InstallIde();
-		}
-	}
-
-	/* set current drive to c: */
-	if (IdeDriverPresent()) {
-		if (!tsr_only) {
-			uint16_t bootdev = 2;
-			if (*_drvbits & (1 << bootdev)) {
-				*_bootdev = bootdev;
-				Dsetdrv(bootdev);
-			}
-		}		
-	}
-
-#endif    
+	hdd_init(tsr_only);
+#endif
 
 	/* setup screen */
     if (!tsr_only) {
@@ -482,10 +485,7 @@ long supermain()
 
 
 #if !SETUP_ONLY
-	/* prefer driver in bootsector if possible */
-	if (IdeInstalled() && !IdeTwisted() && IdeBootsectorDriverPresent()) {
-		UninstallIde();
-	}
+	hdd_exit();
 	return 1;
 #else
 	return 0;

@@ -22,6 +22,7 @@ eiffel.s
 dsplod.c
 ide.c
 idedrv.s
+hdd.c
 setup\setup.c
 setup\form_vt.c
 setup\misc.c

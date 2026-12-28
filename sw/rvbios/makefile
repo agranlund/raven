@@ -21,6 +21,7 @@ OBJS = \
 	dsplod.o \
 	ide.o \
 	idedrv.o \
+	hdd.o \
 	sp060.o \
 	logo.o \
 	setup/setup.o \

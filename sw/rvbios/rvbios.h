@@ -28,6 +28,7 @@
 
 /* main.c */
 extern void		Setcookie(uint32_t id, uint32_t value);
+extern void		Removecookie(uint32_t id);
 
 /* xbios.c */
 extern uint32_t xbc_gettime(void);
@@ -42,6 +43,11 @@ extern bool		IdeTwisted(void);
 extern bool		IdeInstalled(void);
 extern bool		InstallIde(void);
 extern void		UninstallIde(void);
+extern void		IdeSetDosLimits(void);
+
+/* hdd.c */
+extern void		hdd_init(bool tsr_only);
+extern void		hdd_exit(void);
 
 /* utils.s */
 extern uint16_t	ipl_set(uint16_t ipl);

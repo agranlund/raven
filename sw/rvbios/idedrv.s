@@ -25,7 +25,7 @@
 ;-------------------------------------------------------------------------------
 
 	.EXPORT ide_probe			; i16  ide_probe(void* addr)
-	.EXPORT ide_delay400		; void ide_delay400(void* altstatus)
+	.EXPORT ide_delay_loop		; void ide_delay_loop(u32 count)
 	.EXPORT ide_rdsec			; void ide_rdsec(void* data, void* buf)
 	.EXPORT ide_rdsec_swap		; void ide_rdsec_swap(void* data, void* buf)
 	.EXPORT ide_wrsec			; void ide_wrsec(void* data, void* buf)
@@ -208,14 +208,11 @@ ide_probe:
 	bra.b	.1
 
 ;----------------------------------------------------------
-; void ide_delay400(void* altstatus)
-;	four alt-status reads, the usual ata 400ns delay
+; void ide_delay_loop(u32 count)
 ;----------------------------------------------------------
-ide_delay400:
-	tst.b	(a0)
-	tst.b	(a0)
-	tst.b	(a0)
-	tst.b	(a0)
+ide_delay_loop:
+.1:	subq.l	#1,d0
+	bpl.b	.1
 	rts
 
 ;----------------------------------------------------------
