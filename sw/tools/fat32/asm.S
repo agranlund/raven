@@ -17,13 +17,27 @@
 //; Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 //;-------------------------------------------------------------------------------
 	.extern cpu
+	.extern supermain
 
+	.global Supertramp
 	.global cpu_SetSR
 	.global cpu_FlushCache
 	.global InstallTraps
 	.global DispatchGemdos
 	.global DispatchBios
 
+
+//;-------------------------------------------------------------------------------
+//; int32_t Supertramp(void)
+//; run as super in private stack
+//;-------------------------------------------------------------------------------
+Supertramp:
+	movea.l	sp,a1
+	lea		gdos_stack_top,sp
+	move.l	a1,-(sp)
+	jsr		supermain
+	movea.l	(sp),sp
+	rts
 
 //;-------------------------------------------------------------------------------
 //; int16_t cpu_SetSR(int16_t sr)
@@ -90,10 +104,14 @@ gdos20_new:
 	btst	#5,(sp)				//; already super?
 	beq.b	1f
 	lea		8(sp),a0			//; long stackframe
-1:  move.l  a0,-(sp)
+1:	movea.l	sp,a1				//; switch to private stack
+	lea		gdos_stack_top,sp
+	move.l	a1,-(sp)
+	move.l  a0,-(sp)
 	jsr		DispatchGemdos
-	move.b	#0,gdos20_hdr
 	addq.l	#4,sp
+	movea.l	(sp),sp				//; back to caller stack
+	move.b	#0,gdos20_hdr
 	tst		d1
 	beq.b	2f
 	rte
@@ -142,10 +160,14 @@ gdos00_new:
 	btst	#5,(sp)				//; already super?
 	beq.b	1f
 	lea		6(sp),a0			//; short stackframe
-1:  move.l  a0,-(sp)
+1:	movea.l	sp,a1				//; switch to private stack
+	lea		gdos_stack_top,sp
+	move.l	a1,-(sp)
+	move.l  a0,-(sp)
 	jsr		DispatchGemdos
-	move.b	#0,gdos00_hdr
 	addq.l	#4,sp
+	movea.l	(sp),sp				//; back to caller stack
+	move.b	#0,gdos00_hdr
 	tst		d1
 	beq.b	2f
 	rte
@@ -206,3 +228,13 @@ InstallTraps:
 	move.l	#bios20_new,0xb4.w
 2:	move.w	(sp)+,sr
 	rts
+
+
+//;-------------------------------------------------------------------------------
+//; Private stacks
+//;-------------------------------------------------------------------------------
+	.bss
+	.even
+gdos_stack:
+	.ds.b	4096
+gdos_stack_top:

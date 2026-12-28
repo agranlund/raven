@@ -70,7 +70,7 @@ int32_t supermain(void) {
 }
 
 int32_t main(void) {
-    int32_t ret = Supexec(supermain);
+    int32_t ret = Supexec(Supertramp);
     if (ret == 0) {
         Ptermres(_PgmSize, 0);
     }

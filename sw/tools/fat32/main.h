@@ -66,6 +66,7 @@ extern char    tmpbuf[512];
 extern uint16_t cpu_SetSR(int16_t sr);
 extern void cpu_FlushCache(int16_t cpu);
 extern void InstallTraps(void);
+extern int32_t Supertramp(void);
 extern bool hdd_Init(void);
 
 
