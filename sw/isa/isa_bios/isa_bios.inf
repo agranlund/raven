@@ -110,6 +110,35 @@
 # Example of configuring an NE2000 based device regardless of card
 #
 
+dev.PNP80D6.enable = 1
 dev.PNP80D6.io = 300
 dev.PNP80D6.irq = 3
 
+
+#
+# Example soundcard configs
+# Most of them are just setting what is already default
+# and here for visibility and easy editing
+#
+
+# Gravis Ultrasound
+dev.GRV0001.GRV0000.enable  = 1  # synth & codec
+dev.GRV0001.GRV0000.conf 	= 2  # io:240,340,34c irq:11
+dev.GRV0001.GRV0003.enable  = 0  # opl
+dev.GRV0001.GRV0004.enable  = 0  # mpu
+dev.GRV0001.PNPB02F.enable 	= 1  # gameport
+dev.GRV0001.PNPB02F.conf    = 1  # io:200
+
+# OPL3-SAx
+dev.YMH0021.enable  		= 1
+dev.YMH0021.conf    		= 0  # io:220,530,388,330,370 irq:5
+dev.YMH0022.enable  		= 1  # gameport
+dev.YMH0022.conf			= 0  # io:201
+
+# ESS186x
+dev.ESS1868.enable 			= 1  # 
+dev.ESS1868.conf    		= 0  # io:220,388,330 irq:5
+dev.ESS1869.enable 			= 1  # 
+dev.ESS1869.conf    		= 0  # io:220,388,330 irq:5
+dev.ESS0001.enable 			= 1  # gameport
+dev.ESS0001.conf			= 0  # io:201
