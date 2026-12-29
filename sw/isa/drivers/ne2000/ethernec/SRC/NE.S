@@ -1238,7 +1238,16 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 		lockBUSWait			; aquire Bus
 		ldBUSRegs			; load registers to access Bus
 
+		getBUS	E8390_CMD,d1		; empty ISA bus reads $ff
+		cmp.b	#$ff,d1
+		bne.b	.c0
+
+		PrS	.m4(pc)
+		moveq	#-1,d0			; Error
+		bra	.quit
+
 * first we calibrate 2ms for this specific machine
+.c0
 		moveq.l	#0,d0			; indefinitely
 		move.l	#26,d1			; 26*5ms=130ms according to _hz_200
 		bsr.b	ADelay
@@ -1339,6 +1348,14 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 .c22		move.b	lcl_tx_start_page(RprDVS),lcl_rx_start_page(RprDVS)
 		add.b	#TX_PAGES,lcl_rx_start_page(RprDVS)
 
+		btst	#0,pbSA_prom(sp)	; multicast bit set (incl. ff:ff:..) is no valid MAC
+		beq.b	.c23
+
+		PrS	.m4(pc)
+		moveq	#-1,d0			; Error
+		bra	.quit
+.c23
+
 * check this
 		cmp.b	#$57,pbSA_prom+14(sp)
 		seq	d0
@@ -1380,6 +1397,7 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 .m1		DC.B	"NE Reset Bit not set. Fatal",13,10,0
 .m2		DC.B	"NE1000",0
 .m3		DC.B	"No NE1000",0
+.m4		DC.B	"NE card not found",13,10,0
 		EVEN
 
 
