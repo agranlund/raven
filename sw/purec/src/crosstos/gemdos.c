@@ -273,6 +273,73 @@ int16_t Fattrib (char* fname, int16_t wflag, int16_t attr )
 }
 
 /*
+ * host cwd in GEMDOS form, below TOS_ROOT_PATH when inside it.
+ * Some programs (pcc) strip ".." against this path without bounds checking
+ * so it must be a real "\dir\dir" path.
+ * Long paths keep their last components, to fit 64 byte buffers.
+ */
+int32_t Dgetpath(char* buf)
+{
+    char  host[4096];
+    char  rootbuf[4096];
+    char* root = getenv("TOS_ROOT_PATH");
+    int   rl;
+    char* p    = host;
+    char* q;
+
+    /* getcwd() returns the resolved path, /tmp is /private/tmp on macOS */
+    if(root && realpath(root, rootbuf))
+    {
+        root = rootbuf;
+    }
+    rl = root ? strlen(root) : 0;
+
+    while(rl && root[rl - 1] == '/')
+    {
+        rl--;
+    }
+
+    if(!getcwd(host, sizeof(host)))
+    {
+        strcpy(host, "/");
+    }
+
+    if(rl && !strncmp(host, root, rl) && (host[rl] == '/' || !host[rl]))
+    {
+        p += rl;
+    }
+
+    while(strlen(p) > 63)
+    {
+        q = strchr(p + 1, '/');
+        if(!q)
+        {
+            p += strlen(p) - 63;
+            *p = '/';
+            break;
+        }
+        p = q;
+    }
+
+    if(!strcmp(p, "/"))
+    {
+        p++;
+    }
+
+    for(q = p; *q; q++)
+    {
+        if(*q == '/')
+        {
+            *q = '\\';
+        }
+    }
+
+    strcpy(buf, p);
+
+    return GEMDOS_E_OK;
+}
+
+/*
  * Fsfirst/Fsnext. The search state lives on the host, keyed by DTA address;
  * Fsnext re-reads the directory and skips the entries already returned.
  */
@@ -979,9 +1046,7 @@ uint32_t gemdos_dispatch(uint16_t opcode, uint32_t pd)
 
             (void)drive;
 
-            strcpy(buf, ".");
-
-            retval = GEMDOS_E_OK;
+            retval = Dgetpath(buf);
         }
             break;
 
