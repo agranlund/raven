@@ -20,11 +20,12 @@ ifeq ($(cross),y)
 	PLINK		:= $(PCROOT)/m68k-atari-tos-pc-plink
 	PFLAGS		:= m68k-atari-mint-flags
 	PCMAKE		:= $(PCROOT)/pcmake
+	GEN    	    := $(PCROOT)/m68k-atari-tos-devpac-gen
 else
 	PCC			:= $(PCROOT)/pcc.ttp
 	PASM		:= $(PCROOT)/pasm.ttp
 	PLINK		:= $(PCROOT)/plink.ttp
 	PFLAGS		:= $(PCROOT)/flags.ttp
 	PCMAKE		:= $(PCROOT)/pcmake.ttp
+	GEN         := $(PCROOT)/gen.ttp
 endif
-

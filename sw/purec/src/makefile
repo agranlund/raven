@@ -3,6 +3,7 @@ PCROOT = ..
 include $(PCROOT)/Makefile.pc
 
 PUREC		= crosstos/abin/pc
+DEVPAC		= crosstos/abin/devpac
 
 .PHONY: purec pcmake libs clean distclean
 all: purec pcmake libs
@@ -13,10 +14,12 @@ ifeq ($(cross),y)
 	cp crosstos/dist/pc/m68k-atari-tos-pc-pcc ../
 	cp crosstos/dist/pc/m68k-atari-tos-pc-pasm ../
 	cp crosstos/dist/pc/m68k-atari-tos-pc-plink ../
+	cp crosstos/dist/devpac/m68k-atari-tos-devpac-gen ../
 else
 	cp -f $(PUREC)/pcc.ttp ../
 	cp -f $(PUREC)/pasm.ttp ../
 	cp -f $(PUREC)/plink.ttp ../
+	cp -f $(DEVPAC)/gen.ttp ../
 endif
 
 pcmake:
@@ -51,8 +54,10 @@ distclean: clean
 	rm -f ../pcc.ttp
 	rm -f ../pasm.ttp
 	rm -f ../plink.ttp
+	rm -f ../gen.ttp
 	rm -f ../m68k-atari-tos-pc-pcc
 	rm -f ../m68k-atari-tos-pc-pasm
 	rm -f ../m68k-atari-tos-pc-plink
+	rm -f ../m68k-atari-tos-devpac-gen
 	rm -f ../pcmake
 	rm -f ../lib/*
