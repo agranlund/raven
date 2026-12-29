@@ -276,7 +276,8 @@ int16_t Fattrib (char* fname, int16_t wflag, int16_t attr )
  * host cwd in GEMDOS form, below TOS_ROOT_PATH when inside it.
  * Some programs (pcc) strip ".." against this path without bounds checking
  * so it must be a real "\dir\dir" path.
- * Long paths keep their last components, to fit 64 byte buffers.
+ * Long paths keep their last whole components within 32 chars,
+ * pasm hangs when path + filename overflows its ~64 byte buffer.
  */
 int32_t Dgetpath(char* buf)
 {
@@ -309,13 +310,11 @@ int32_t Dgetpath(char* buf)
         p += rl;
     }
 
-    while(strlen(p) > 63)
+    while(strlen(p) > 32)
     {
         q = strchr(p + 1, '/');
         if(!q)
         {
-            p += strlen(p) - 63;
-            *p = '/';
             break;
         }
         p = q;
