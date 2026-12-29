@@ -363,6 +363,7 @@ main(int argc, char *argv[])
 
   Super(0);
 
+/*
   if(get_cookie('MiNT', NULL)) {
     LOG_WARN("uiptool doesn't work under MiNT, sorry!\r\n");
     return 1;
@@ -372,6 +373,7 @@ main(int argc, char *argv[])
     LOG_WARN("uiptool doesn't work with STiK, sorry!\r\n");
     return 1;
   }
+*/
 
   get_cookie('_CPU', &cpu_type);
   config_cpu_options(cpu_type);
