@@ -32,6 +32,7 @@ dist/files_changed.txt
 dist/files_eol.txt
 dist/old
 dist/*.zip
+dist/*.img
 dist/*.log
 get_atari.sh
 rvst.zip
@@ -58,9 +59,11 @@ sw/tools/serial.cpx/*.bin
 local/*
 sw/rvga/*
 sw/purec/m68k-atari-tos-pc-*
+sw/purec/m68k-atari-tos-devpac-*
 sw/purec/pcmake
 sw/purec/src/crosstos/dist/*
 sw/purec/src/crosstos/bin-pc-*.c
+sw/purec/src/crosstos/bin-devpac-*.c
 sw/purec/src/crosstos/incbin
 sw/purec/src/pcmake/pcmake
 sw/purec/lib/*
