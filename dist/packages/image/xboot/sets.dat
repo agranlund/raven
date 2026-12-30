@@ -29,7 +29,7 @@
 #ENDSET
 
 #SET MiNT
-  #DATE 291225
+  #DATE 301225
   #PRG
     ISA_BIOS
     RVNOVA
@@ -38,6 +38,7 @@
   #ACC
     NOVA_COL
     XCONTROL
+    MINTSETT
   #CPX
     GENERAL6
     SERIAL

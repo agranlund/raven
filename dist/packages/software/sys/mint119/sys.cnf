@@ -5,18 +5,19 @@ setenv USERNAME root
 
 setenv PATH  /sbin;/bin;/usr/sbin;/usr/bin
 setenv HOME  ${BOOTDRIVE}:\gemsys\home\
-setenv TEMP  ${BOOTDRIVE}:\mint\sys\tmp\
+setenv TEMP  ${BOOTDRIVE}:\gemsys\temp\
 setenv SHELL /bin/bash
 
 
 
 sln ${BOOTDRIVE}:/mint/sys/bin      u:/bin
 sln ${BOOTDRIVE}:/mint/sys/etc      u:/etc
-sln ${BOOTDRIVE}:/mint/sys/root     u:/root
 sln ${BOOTDRIVE}:/mint/sys/var      u:/var
 sln ${HOME}                         u:/home
+sln ${HOME}                         u:/root
 sln ${TEMP}                         u:/tmp
 
+#sln ${BOOTDRIVE}:/mint/sys/root     u:/root
 #sln ${BOOTDRIVE}:/mint/sys/boot     u:/boot
 #sln ${BOOTDRIVE}:/mint/sys/lib      u:/lib
 #sln ${BOOTDRIVE}:/mint/sys/mnt      u:/mnt
@@ -24,3 +25,5 @@ sln ${TEMP}                         u:/tmp
 #sln ${BOOTDRIVE}:/mint/sys/sbin     u:/sbin
 #sln ${BOOTDRIVE}:/mint/sys/share    u:/share
 #sln ${BOOTDRIVE}:/mint/sys/usr      u:/usr
+
+exec u:/bin/bash u:/etc/setuser.sh

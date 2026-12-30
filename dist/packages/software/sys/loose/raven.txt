@@ -209,6 +209,10 @@ HypView
 (c) Odd Skancke
 https://github.com/freemint/freemint
 
+Mintsetter
+(c) Kellis / YesCrew
+https://yescrew.atari.org/eng/products.htm#kellis
+
 NOVA drivers and utilities
 (c) Computerinsel
 (c) John McLoud
@@ -250,6 +254,10 @@ https://github.com/vinz6751/setenv
 setflags
 (c) 1993-2012 Uwe Seimet
 https://www.seimet.de/atari/de/
+
+sysinfo
+(c) Thorsten Bergner
+Freeware
 
 Thing 1.27
 (c) 1994-1998 Arno Welzel and Thomas Binder

@@ -386,7 +386,7 @@ include u:/${BOOTDRIVE}/mint/net.cnf
 # xaloader.prg is launched) because the log is opened before
 # xaaes.cnf is read.  Leave it unset/empty to disable logging.
 
-setenv XAAES_LOGFILE ${SYSDIR}xaaes/xa_boot.log
+#setenv XAAES_LOGFILE ${SYSDIR}xaaes/xa_boot.log
 GEM=${SYSDIR}xaaes/xaloader.prg
 
 # N.AES
