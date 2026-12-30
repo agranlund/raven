@@ -14,7 +14,7 @@ copy("en/AUTO/magxboot.prg", "c:/gemsys/magic/")
 delete("c:/gemsys/magic/xtension/hide2")
 delete("c:/gemsys/magic/xtension/themes")
 delete("c:/gemsys/magic/xtension/winframe.inf")
-rename("c:/gemsys/magic/xtension/ramdisk.xfx", "c:/gemsys/magic/xtension/hide/ramdisk.xfs")
+rename("c:/gemsys/magic/xtension/ramdisk.xfx", "c:/gemsys/magic/xtension/ramdisk.xfs")
 rename("c:/gemsys/magic/xtension/spinmagc.xfx", "c:/gemsys/magic/xtension/hide/spinmagc.xfs")
 
 src(".")

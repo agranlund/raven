@@ -8,7 +8,7 @@ setenv HOME  ${BOOTDRIVE}:\gemsys\home\
 setenv TEMP  ${BOOTDRIVE}:\gemsys\temp\
 setenv SHELL /bin/bash
 
-
+alias R: u:/ram
 
 sln ${BOOTDRIVE}:/mint/sys/bin      u:/bin
 sln ${BOOTDRIVE}:/mint/sys/etc      u:/etc
