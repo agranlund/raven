@@ -1,0 +1,12 @@
+""
+ATZ
+OK
+ATDT012345678
+ABORT "BUSY"
+ABORT "NO CARRIER"
+CONNECT
+""
+sername:
+<username>
+ssword:
+<password>

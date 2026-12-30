@@ -1,0 +1,7 @@
+debug
+/dev/MODEM1
+115200
+0.0.0.0: 
+noipdefault
+defaultroute
+connect "u:/usr/etc/chat -f u:/etc/ppp/chat-script"

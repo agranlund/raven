@@ -171,7 +171,7 @@ drives=defg
 ; by AES if, and only if, no #_ENV line has been specified.
 
 #_ENV HOME=C:\GEMSYS\HOME\
-#_ENV PATH=C:\BIN\;C:\TOOLS\;C:\RAVEN\
+#_ENV PATH=C:\GEMSYS\MAGIC\BIN;C:\BIN\;C:\TOOLS\;C:\RAVEN\
 #_ENV PROMPT=$p$g
 #_ENV F1=qed
 #_ENV SDMASTER=C:\GEMSYS\GEMDESK\SHUTDOWN.PRG

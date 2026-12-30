@@ -3,9 +3,9 @@
 # Refer to TOOLS.TXT for the command syntax
 
 # -------------------------------------------------------
-# Where is your /etc path (please use a VFAT partition)
+# Where is your /etc path
 # -------------------------------------------------------
-etc_path d:\apps\net\magxnet\etc
+etc_path c:\gemsys\magic\etc
 
 # -------------------------------------------------------
 # Absolutely necessary!
