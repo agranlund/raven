@@ -1242,7 +1242,7 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 		cmp.b	#$ff,d1
 		bne.b	.c0
 
-		PrS	.m4(pc)
+*		PrS	.m4(pc)
 		moveq	#-1,d0			; Error
 		bra	.quit
 
@@ -1351,7 +1351,7 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 		btst	#0,pbSA_prom(sp)	; multicast bit set (incl. ff:ff:..) is no valid MAC
 		beq.b	.c23
 
-		PrS	.m4(pc)
+*		PrS	.m4(pc)
 		moveq	#-1,d0			; Error
 		bra	.quit
 .c23
@@ -1397,7 +1397,7 @@ ei_probe1	movem.l	Rpr,-(sp)		; save used regs
 .m1		DC.B	"NE Reset Bit not set. Fatal",13,10,0
 .m2		DC.B	"NE1000",0
 .m3		DC.B	"No NE1000",0
-.m4		DC.B	"NE card not found",13,10,0
+*.m4		DC.B	"NE card not found",13,10,0
 		EVEN
 
 
