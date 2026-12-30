@@ -1,0 +1,28 @@
+# Sample MAGX_RC.NET file for configuring MagiCNet
+# Please replace the IP addresses below to suit your needs
+# Refer to TOOLS.TXT for the command syntax
+
+# -------------------------------------------------------
+# Where is your /etc path (please use a VFAT partition)
+# -------------------------------------------------------
+etc_path d:\apps\net\magxnet\etc
+
+# -------------------------------------------------------
+# Absolutely necessary!
+# -------------------------------------------------------
+ifconfig lo0 addr 127.0.0.1 up
+
+# -------------------------------------------------------
+# Ethernet adapters
+# -------------------------------------------------------
+#ifconfig en0 addr 192.168.0.211 up
+#route add 192.168.0.1 en0
+#route add default en0 gw 192.168.0.1
+
+# -------------------------------------------------------
+# Serial lines ( if any is to be used )
+# -------------------------------------------------------
+#iflink -i sl0 -d u:\dev\serial2
+#ifconfig sl0 addr 44.154.0.26 dstaddr 44.154.0.28 mtu 1500 link04 up
+#ifconfig sl0 netmask 255.255.255.0
+#route add 44.154.0.28 sl0

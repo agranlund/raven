@@ -1,4 +1,4 @@
-dst("roms")
+dst("/roms")
 copy("readme.txt")
 
 src("/sw/rom")
@@ -22,7 +22,7 @@ dst("c:/tools/emucon2")
 copy("emucon2.tos")
 copy("emutos/cli/readme.txt")
 
-dst("roms/srec")
+dst("/roms/srec")
 make("/sw/rom/srec", "clean")
 make("/sw/rom/srec", "all")
 copy("srec/selftest/selftest.s19")

@@ -1,0 +1,7 @@
+src("/sw/isa/drivers/ne2000/ethernec", build=True)
+dst("c:/raven/drivers/ne2000")
+copy("ENEH.XIF")
+copy("ENEH.MIF")
+copy("ENEH.STX")
+copy("ETHERNE.TXT")
+copy("COPYING.TXT")

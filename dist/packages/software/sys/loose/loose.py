@@ -1,0 +1,11 @@
+copy("raven.txt",   	"c:/")
+copy("control.inf", 	"c:/")
+copy("newdesk.inf", 	"c:/")
+copy("gemsys",      	"c:/")
+copy("cpx/*",      		"c:/cpx/")
+
+dst("c:/auto")
+dst("c:/clipbrd")
+dst("c:/cpx")
+dst("c:/gemsys")
+dst("c:/guides")

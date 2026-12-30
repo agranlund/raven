@@ -1,4 +1,4 @@
-dst("firmware/a2")
+dst("/firmware/a2")
 copy("readme.txt")
 
 src("/hw/simm/programmer/firmware/build")

@@ -5,6 +5,7 @@
 # build.py --publish    backup and publish the newest zip without building
 # build.py --clean      remove output, cache, zips, logs and file lists
 # build.py --nobuild    skip packages that compile anything, no zip
+# build.py --image      only make the disk image from the current out/
 # build.py pkg [pkg..]  build only the named packages, no zip (wildcards ok)
 #
 import fnmatch
@@ -15,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 import zlib
@@ -27,7 +29,7 @@ CACHE = HERE / "cache"
 TEMP  = CACHE / "tmp"
 OLD   = HERE / "old"
 
-PACKAGE_API = ["src", "dst", "copy", "delete", "junk", "rename", "patch", "eol", "make", "run", "github", "url", "log"]
+PACKAGE_API = ["src", "dst", "copy", "delete", "junk", "rename", "patch", "prgflags", "eol", "make", "run", "github", "url", "log"]
 
 
 class BuildError(Exception):
@@ -45,6 +47,14 @@ def log(msg):
     print(msg, flush=True)
     if _logf:
         _logf.write(msg + "\n")
+
+
+JUNK = (".ds_store", "__macosx", "thumbs.db", ".fseventsd", ".spotlight-v100", ".trashes", ".temporaryitems")
+
+
+def _isjunk(name):
+    n = name.lower()
+    return n in JUNK or n.startswith("._")
 
 
 # -------------------------------------------------------------------
@@ -74,26 +84,43 @@ def src(path, build=False):
 def github(repo, ref="main", asset=None):
     global _src
     if asset is None:
-        # whole repo at branch/tag/commit, always fetched fresh
-        url  = f"https://github.com/{repo}/archive/{ref}.zip"
-        file = CACHE / "github" / repo / (ref + ".zip")
-        _download(url, file)
-        to = _unzip(file, repo.replace("/", "_") + "_" + ref)
+        # whole repo at branch/tag/commit, cached per commit
+        sha  = _github_sha(repo, ref)
+        file = CACHE / "github" / repo / (sha + ".zip")
+        if not file.exists():
+            for old in file.parent.glob("*.zip*"):
+                if re.fullmatch(r"[0-9a-f]{40}\.zip(\.etag|\.part)?", old.name):
+                    old.unlink()
+            _download(f"https://github.com/{repo}/archive/{sha}.zip", file)
+        to = _unzip(file, repo.replace("/", "_") + "_" + sha[:12])
         _src = next(to.iterdir())
-        log(f"  src   github:{repo}@{ref}")
+        log(f"  src   github:{repo}@{ref} {sha[:12]}")
         return
     if ref == "latest":
         url = f"https://github.com/{repo}/releases/latest/download/{asset}"
     else:
         url = f"https://github.com/{repo}/releases/download/{ref}/{asset}"
     file = CACHE / "github" / repo / ref / asset
-    if ref == "latest" or not file.exists():
-        _download(url, file)
+    _download(url, file)
     if file.suffix.lower() == ".zip":
         _src = _unzip(file, repo.replace("/", "_") + "_" + ref + "_" + file.stem)
     else:
         _src = file.parent
     log(f"  src   github:{repo}@{ref}/{asset}")
+
+
+# one small git request, not the rate limited github api
+def _github_sha(repo, ref):
+    if re.fullmatch(r"[0-9a-f]{40}", ref):
+        return ref
+    p = subprocess.run(["git", "ls-remote", f"https://github.com/{repo}", ref], capture_output=True, text=True)
+    if p.returncode:
+        raise BuildError(f"github: ls-remote {repo} failed: {p.stderr.strip()}")
+    refs = dict(reversed(line.split("\t")) for line in p.stdout.splitlines())
+    for name in (f"refs/heads/{ref}", f"refs/tags/{ref}^{{}}", f"refs/tags/{ref}"):
+        if name in refs:
+            return refs[name]
+    raise BuildError(f"github: {repo} has no branch or tag '{ref}'")
 
 
 def url(address):
@@ -107,10 +134,29 @@ def url(address):
     log(f"  src   {address}")
 
 
+# etag next to the file, the server answers 304 when it hasn't changed
 def _download(url, file):
+    tag = file.with_name(file.name + ".etag")
+    req = urllib.request.Request(url)
+    if file.exists() and tag.exists():
+        req.add_header("If-None-Match", tag.read_text())
+    try:
+        r = urllib.request.urlopen(req)
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            log(f"  have  {url}")
+            return
+        raise BuildError(f"download: {url}: {e}")
     log(f"  get   {url}")
     file.parent.mkdir(parents=True, exist_ok=True)
-    urllib.request.urlretrieve(url, file)
+    part = file.with_name(file.name + ".part")
+    with r, open(part, "wb") as f:
+        shutil.copyfileobj(r, f)
+    part.replace(file)
+    if r.headers.get("ETag"):
+        tag.write_text(r.headers["ETag"])
+    elif tag.exists():
+        tag.unlink()
 
 
 def _unzip(zpath, name=None):
@@ -120,7 +166,7 @@ def _unzip(zpath, name=None):
     to.mkdir(parents=True)
     with zipfile.ZipFile(zpath) as z:
         for info in z.infolist():
-            if info.filename.startswith("__MACOSX/"):
+            if any(_isjunk(n) for n in info.filename.split("/")):
                 continue
             target = to / info.filename.lower()
             if info.is_dir():
@@ -139,6 +185,7 @@ def _unzip(zpath, name=None):
 # -------------------------------------------------------------------
 
 # "c:/x" -> out/drive_c/x, "/x" -> out/x, anything else relative to base
+# "*:/x" -> every drive, for the glob based patch/eol/delete
 def _out(path, base):
     p = path.lower()
     if len(p) >= 2 and p[1] == ":":
@@ -152,9 +199,13 @@ def _out(path, base):
     return Path(os.path.normpath(p))
 
 
+# relative to the previous dst
 def dst(path):
     global _dst
-    _dst = _out(path, OUT)
+    d = _out(path, _dst)
+    if d != OUT and OUT not in d.parents:
+        raise BuildError(f"dst: {path} is outside out/")
+    _dst = d
     _dst.mkdir(parents=True, exist_ok=True)
     log(f"  dst   {_dst.relative_to(OUT)}")
 
@@ -180,7 +231,7 @@ def copy(pattern, to=None):
 
 
 def _copy(s, d):
-    if s.name == ".DS_Store":
+    if _isjunk(s.name):
         return
     if s.is_dir():
         d.mkdir(parents=True, exist_ok=True)
@@ -207,8 +258,7 @@ def delete(pattern):
 def junk(path="/"):
     root = _out(path, _dst)
     for f in sorted(root.rglob("*"), reverse=True):
-        n = f.name.lower()
-        if n in (".ds_store", "__macosx", "thumbs.db") or n.startswith("._"):
+        if _isjunk(f.name):
             if f.is_dir():
                 shutil.rmtree(f)
             else:
@@ -277,6 +327,46 @@ def patch(path, find, replace, required=True, desc=""):
                 hits += len(found)
     if required and not hits:
         raise BuildError(f"patch: pattern not found in {path}")
+
+
+PRGFLAGS = {"fastload": 0x01, "ttload": 0x02, "ttmem": 0x04, "ttram": 0x06}
+PRGPROT  = {"private": 0x00, "global": 0x10, "super": 0x20, "readable": 0x30}
+
+
+# "0x1234" set all, "+0x1000" / "-0x1000" bits, "+ttram" / "-fastload" names, "readable" memprot
+def prgflags(pattern, spec):
+    matches = sorted(glob.glob(str(_out(pattern, _dst))))
+    if not matches:
+        raise BuildError(f"prgflags: nothing matches '{pattern}'")
+    for m in matches:
+        f = Path(m)
+        data = bytearray(f.read_bytes())
+        if data[0:2] != b"\x60\x1a":
+            raise BuildError(f"prgflags: {f.relative_to(OUT)} is not a program")
+        old = flags = int.from_bytes(data[22:26], "big")
+        for t in spec.lower().split():
+            op = t[0] if t[0] in "+-" else ""
+            name = t[len(op):]
+            if name in PRGPROT and not op:
+                flags = (flags & ~0x30) | PRGPROT[name]
+                continue
+            if name in PRGFLAGS:
+                bits = PRGFLAGS[name]
+            elif name.startswith("0x"):
+                bits = int(name, 16)
+            else:
+                raise BuildError(f"prgflags: unknown '{t}'")
+            if op == "+":
+                flags |= bits
+            elif op == "-":
+                flags &= ~bits
+            elif name in PRGFLAGS:
+                raise BuildError(f"prgflags: '{t}' needs + or -")
+            else:
+                flags = bits
+        data[22:26] = flags.to_bytes(4, "big")
+        f.write_bytes(data)
+        log(f"  flags {f.relative_to(OUT)} {old:08x} -> {flags:08x}")
 
 
 # -------------------------------------------------------------------
@@ -365,16 +455,21 @@ def write_eol_list(fname):
     log(f"wrote {fname.name}")
 
 
+# finder can drop junk into out/ while the build runs
+def _outfiles():
+    return [f for f in sorted(OUT.rglob("*")) if not any(_isjunk(n) for n in f.relative_to(OUT).parts)]
+
+
 def zip_output(zname):
     with zipfile.ZipFile(zname, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(OUT.rglob("*")):
+        for f in _outfiles():
             z.write(f, zname.stem + "/" + str(f.relative_to(OUT)))
     log(f"wrote {zname.name}")
 
 
 def write_file_list(fname):
     lines = []
-    for f in sorted(OUT.rglob("*")):
+    for f in _outfiles():
         lines.append(str(f.relative_to(OUT)) + ("/" if f.is_dir() else ""))
     fname.write_text("\n".join(lines) + "\n")
     log(f"wrote {fname.name}")
@@ -387,7 +482,7 @@ def write_changes(fname):
         return
     with zipfile.ZipFile(old[-1]) as z:
         before = {i.filename.split("/", 1)[1]: i.CRC for i in z.infolist() if not i.is_dir()}
-    now = {str(f.relative_to(OUT)): zlib.crc32(f.read_bytes()) for f in OUT.rglob("*") if f.is_file()}
+    now = {str(f.relative_to(OUT)): zlib.crc32(f.read_bytes()) for f in _outfiles() if f.is_file()}
     lines = [f"compared to {old[-1].name}", ""]
     lines += ["+ " + n for n in sorted(now) if n not in before]
     lines += ["- " + n for n in sorted(before) if n not in now]
@@ -406,6 +501,193 @@ def publish(zname):
     log(f"published {zname.name} as {tag}")
 
 
+# -------------------------------------------------------------------
+# disk image
+# -------------------------------------------------------------------
+
+# max 4 partitions
+#   "pc"     mbr
+#   "atari"  ahdi root sector, byteswapped as written through atari ide
+IMAGE_TYPE = "pc"
+
+# out/drive_<x> folders, mb, fat, label
+# several folders can be merged, ex: "cd" = drive_c + drive_d
+IMAGE_PARTS = [
+    ("c",  500, "fat16", "SYSTEM"),
+    ("d", 3000, "fat32", "DATA"),
+]
+
+# image only files, written in order
+IMAGE_FILES = [
+	# auto programs
+	("c:/tools/xboot32e/xboot.prg", "c:/auto/"),		# xboot
+	("c:/gemsys/magic/magxboot.prg", "c:/auto/"),		# magic
+	("c:/nova/rvnova.prg", "c:/auto/"),					# rvnova
+	("c:/raven/drivers/isa_bios.prg", "c:/auto/"),		# isa_bios
+	("c:/rvsnd/rvsnd.prg", "c:/auto/"),					# rvsnd
+	("c:/mint/1-19-cur/mint060.prg", "c:/auto/"),		# mint
+	("c:/tools/fat32/fat32.prg", "c:/auto/"),			# fat32
+
+	# sta_vdi with monaco fonts active
+	("/dist/packages/image/sta_vdi.inf", "c:/auto/"),
+
+	# other files
+	("/dist/packages/image/xboot", "c:/"),
+]
+
+def make_image(name):
+    if IMAGE_TYPE not in ("pc", "atari"):
+        raise BuildError(f"image: unknown type '{IMAGE_TYPE}'")
+    if len(IMAGE_PARTS) > 4:
+        raise BuildError("image: max 4 partitions")
+    img = HERE / (name + ".img")
+    os.environ["MTOOLS_SKIP_CHECK"] = "1"
+    files = image_files()
+
+    root = bytearray(512)
+    parts = []
+    lba = 2048
+    for i, (drive, mib, kind, label) in enumerate(IMAGE_PARTS):
+        size = mib * 2048
+        if kind not in ("fat16", "fat32"):
+            raise BuildError(f"image: unknown partition type '{kind}'")
+        ss = 512
+        if kind == "fat16" and IMAGE_TYPE == "atari":
+            kind = "tos"
+            while size * 512 // ss > 65535:
+                ss *= 2
+            if ss > 32768:
+                raise BuildError(f"image: tos partition {drive}: is too big")
+        if IMAGE_TYPE == "pc":
+            e = 446 + i * 16
+            root[e:e + 8] = bytes([0x00, 0xfe, 0xff, 0xff, 0x0c if kind == "fat32" else 0x06, 0xfe, 0xff, 0xff])
+            root[e + 8:e + 16] = lba.to_bytes(4, "little") + size.to_bytes(4, "little")
+        else:
+            e = 0x1c6 + i * 12
+            pid = b"F32" if kind == "fat32" else b"GEM" if size < 65536 else b"BGM"
+            root[e:e + 12] = b"\x01" + pid + lba.to_bytes(4, "big") + size.to_bytes(4, "big")
+        parts.append((drive, lba, size, kind, ss, label))
+        lba += size
+    if IMAGE_TYPE == "pc":
+        root[510:512] = b"\x55\xaa"
+    else:
+        root[0x1c2:0x1c6] = lba.to_bytes(4, "big")
+    with open(img, "wb") as f:
+        f.truncate(lba * 512)
+        f.write(root)
+
+    for drive, lba, size, kind, ss, label in parts:
+        log(f"[image {drive}: {size // 2048}MiB {kind}" + (f" {ss} byte sectors]" if ss > 512 else "]"))
+        if kind == "tos":
+            fmt = ["-A", "-F", 16, "-S", ss, "-s", 2]
+        else:
+            fmt = ["-F", kind[3:], "-h", lba]
+        run("mkfs.fat", *fmt, "--offset", lba * 512 // ss, "-n", label, img, size // 2)
+        at = f"{img}@@{lba * 512}"
+        stage = TEMP / "image" / drive
+        if stage.exists():
+            shutil.rmtree(stage)
+        stage.mkdir(parents=True)
+        for d in drive:
+            root = OUT / ("drive_" + d)
+            if root.exists():
+                image_stage(root, stage)
+        for f, d, part, rel in files:
+            if part == drive and (stage / rel).exists():
+                if (stage / rel).is_dir():
+                    raise BuildError(f"image: {d}:/{rel} is a folder on the image")
+                (stage / rel).unlink()
+                log(f"  repl  {d}:/{rel}")
+        items = sorted(stage.iterdir())
+        if items:
+            run("mcopy", "-Q", "-s", "-m", "-i", at, *items, "::/")
+        image_write_files(at, drive, stage, files)
+
+    if IMAGE_TYPE == "atari":
+        image_swap(img)
+
+    zname = img.with_suffix(".zip")
+    with zipfile.ZipFile(zname, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(img, img.name)
+    log(f"wrote {img.name}, {zname.name}")
+
+
+def image_stage(root, stage):
+    def ignore(p, names):
+        return [n for n in names if _isjunk(n)]
+
+    def copy_new(s, t):
+        if os.path.exists(t):
+            raise BuildError(f"image: {Path(s).relative_to(OUT)} is already staged from another drive")
+        return shutil.copy2(s, t)
+
+    shutil.copytree(root, stage, ignore=ignore, copy_function=copy_new, dirs_exist_ok=True)
+
+
+def image_swap(img):
+    log("[image byteswap]")
+    chunk = 1 << 20
+    with open(img, "r+b") as f:
+        pos = 0
+        while True:
+            a = f.read(chunk)
+            if not a:
+                break
+            if a.count(0) != len(a):
+                b = bytearray(len(a))
+                b[0::2] = a[1::2]
+                b[1::2] = a[0::2]
+                f.seek(pos)
+                f.write(b)
+            pos += len(a)
+            f.seek(pos)
+
+
+# (file, letter, partition, path), folders expanded, replaces files already on the drive
+def image_files():
+    files = []
+    seen = set()
+    for src, to in IMAGE_FILES:
+        f = _out(src, None) if src[1:2] == ":" else ROOT / src.lstrip("/")
+        if not f.exists():
+            raise BuildError(f"image: {src} does not exist")
+        if to[1:2] != ":":
+            raise BuildError(f"image: {to} has no drive")
+        d = to[0].lower()
+        part = next((p[0] for p in IMAGE_PARTS if d in p[0]), None)
+        if part is None:
+            raise BuildError(f"image: no partition holds {d}:")
+        if to.endswith("/"):
+            to += f.name
+        to = to[2:].strip("/").lower()
+        if f.is_dir():
+            sub = [s for s in sorted(f.rglob("*")) if s.is_file() and not any(_isjunk(n) for n in s.relative_to(f).parts)]
+            pairs = [(s, to + "/" + s.relative_to(f).as_posix().lower()) for s in sub]
+        else:
+            pairs = [(f, to)]
+        for s, rel in pairs:
+            if (part, rel) in seen:
+                raise BuildError(f"image: {d}:/{rel} is listed twice")
+            seen.add((part, rel))
+            files.append((s, d, part, rel))
+    return files
+
+
+def image_write_files(at, drive, stage, files):
+    made = set()
+    for f, d, part, rel in files:
+        if part != drive:
+            continue
+        parts = rel.split("/")
+        for i in range(1, len(parts)):
+            sub = "/".join(parts[:i])
+            if sub not in made and not (stage / sub).is_dir():
+                run("mmd", "-i", at, "::/" + sub)
+            made.add(sub)
+        run("mcopy", "-Q", "-m", "-i", at, f, "::/" + rel)
+        log(f"  file  {d}:/{rel}")
+
+
 def main():
     flags = [a for a in sys.argv[1:] if a.startswith("--")]
     args  = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -419,10 +701,21 @@ def main():
             f.unlink()
         for f in HERE.glob("files_*.txt"):
             f.unlink()
+        for f in HERE.glob("ravendisk_*.*"):
+            f.unlink()
         return
 
     if "--publish" in flags:
         publish(sorted(HERE.glob("raven_*.zip"))[-1])
+        return
+
+    iname = time.strftime("ravendisk_%Y%m%d")
+    if "--image" in flags:
+        try:
+            make_image(iname)
+        except (BuildError, subprocess.CalledProcessError) as e:
+            log(f"\nerror in image: {e}")
+            sys.exit(1)
         return
 
     global _logf
@@ -445,8 +738,11 @@ def main():
             log(f"skip  {name}")
         names = [n for n in names if not compiles(n)]
 
+    # second try for a .DS_Store finder writes while the tree is deleted
     if OUT.exists():
-        shutil.rmtree(OUT)
+        shutil.rmtree(OUT, ignore_errors=True)
+        if OUT.exists():
+            shutil.rmtree(OUT)
     OUT.mkdir()
 
     for name in names:
@@ -463,8 +759,14 @@ def main():
     if not args and "--nobuild" not in flags:
         write_changes(HERE / "files_changed.txt")
         zip_output(zname)
+        try:
+            make_image(iname)
+        except (BuildError, subprocess.CalledProcessError) as e:
+            log(f"\nerror in image: {e}")
+            sys.exit(1)
         if "--release" in flags:
             publish(zname)
 
 
-main()
+if __name__ == "__main__":
+    main()

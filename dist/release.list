@@ -1,8 +1,10 @@
 + roms
 + firmware/**
 + hardware/**
-+ software/**
-+ software/mint119
-+ software/loose
++ software/sys/**
++ software/sys/mint119
++ software/sys/magic
++ software/sys/loose
++ software/extra/**
 + software/patches
 + final

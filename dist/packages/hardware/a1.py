@@ -1,4 +1,4 @@
-dst("hardware")
+dst("/hardware")
 src("/hw/raven/a1/production")
 copy("raven-a1_gerber.zip")
 copy("raven-a1_bom.md")

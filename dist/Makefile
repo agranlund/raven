@@ -1,4 +1,4 @@
-.PHONY: all nobuild release-test release publish clean
+.PHONY: all nobuild image release-test release publish clean
 
 PYTHON = python3
 
@@ -7,6 +7,9 @@ all:
 
 nobuild:
 	$(PYTHON) build.py --nobuild
+
+image:
+	$(PYTHON) build.py --image
 
 release-test: all
 
