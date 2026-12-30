@@ -1,7 +1,20 @@
 Raven 68060
 Hardware and software binary release
 
-261219:
-  rom:
-    - disable built-in ide driver because of issue with cards partitioned on PC.
-	  to prevent accidential data loss while bug is fixed.
+xxxxxx:
+  rom:   	built-in IDE driver, supports BE and LE interfaces.
+  rom:   	added rom with TOS4 instead of EmuTOS
+  tos4:  	added support for big dos partitions
+  isa_bios: better default isa_bios.inf
+  rvsnd: 	better default rvsnd.inf
+  fat32: 	fix crash when running from auto folder in Atari TOS
+  fat32: 	fix directory listing bug
+  mint:     added preconfigured mint setup
+  magic:    added preconfigured magic setup
+  thing:    added preconfigured thing desktop
+  gnuboy: 	added YM and SDL audio
+  falcamp:  added, with plugins for raven
+  sndplay:  added
+ 
+  image:    added disk image of software distro
+			with preconfigured xboot sets, and auto folder
