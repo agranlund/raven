@@ -9,6 +9,7 @@ xxxxxx:
   rvsnd: 	better default rvsnd.inf
   fat32: 	fix crash when running from auto folder in Atari TOS
   fat32: 	fix directory listing bug
+  eneh:     fix bug with network card detection
   mint:     added preconfigured mint setup
   magic:    added preconfigured magic setup
   thing:    added preconfigured thing desktop
