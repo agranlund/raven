@@ -6,6 +6,7 @@ DIRS = \
 	isa/isa_bios \
 	isa/drivers/gus \
 	isa/drivers/mpu401 \
+	isa/drivers/ne2000/ethernec \
 	#end
 
 DIRS_FORCE_PC = \
