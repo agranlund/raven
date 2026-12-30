@@ -1,0 +1,10 @@
+terminal.prg
+.C[-E1 -M -P -Z -W2]
+.C[-I..\..\purec\include]
+.L[-V]
+=
+..\..\purec\lib\cstart0.o
+main.c
+..\..\purec\lib\pctoslib.lib
+..\..\purec\lib\pcstdlib.lib
+..\..\purec\lib\pcgemlib.lib

@@ -13,6 +13,7 @@ FOLDERS = \
 	patch_xc \
 	resetnvm \
 	serial.cpx \
+	terminal \
 	uiptools \
 	ymodem \
 	#
