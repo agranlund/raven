@@ -61,8 +61,10 @@ def _isjunk(name):
 # sources
 # -------------------------------------------------------------------
 
-# "/x" -> repo root, anything else relative to the package script's folder
+# "c:/x" -> out/drive_c/x, "/x" -> repo root, anything else relative to the package script's folder
 def _in(path):
+    if len(path) >= 2 and path[1] == ":":
+        return _out(path, None)
     return ROOT / path[1:] if path.startswith("/") else _pkg / path
 
 

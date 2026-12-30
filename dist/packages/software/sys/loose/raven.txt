@@ -111,6 +111,7 @@ raven/flash         : ROM flash utility
 raven/mon           : raven monitor/debugger
 raven/resetnvm      : reset NVRAM
 
+tools/audio         : falcamp, sndplay, gsxbmix, etc..
 tools/autoexec      : autoexec with support for commandline parameters
 tools/autosort      : utility to set file order in auto folder
 tools/bmp2img       : convert 24bit bmp to 8bpp img, for Thing wallpapers
@@ -118,7 +119,6 @@ tools/emucon2       : EmuTOS console as standalone application
 tools/fat32         : FAT32 driver for TOS
 tools/fpu_emu       : 68060 FPU emulator for 68LC060 users
 tools/fpupatch      : remove SFP-004 detection from PureC applications
-tools/gsxbmix       : gsxb volume mixer, compatible with rvsnd
 tools/parcp         : parallel port file transfer
 tools/setenv        : environment variables for TOS
 tools/setflags      : utility to set program flags

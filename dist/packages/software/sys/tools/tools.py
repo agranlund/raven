@@ -17,9 +17,6 @@ copy("readme.txt", "c:/tools/fat32/")
 src("fpupatch.zip")
 copy("fpupatch", "c:/tools/")
 
-src("gsxbmix.zip")
-copy("gsxbmix", "c:/tools/")
-
 src("hypview.zip")
 copy("hypview", "c:/tools/")
 prgflags("c:/tools/hypview/hyp_view.app", "readable")

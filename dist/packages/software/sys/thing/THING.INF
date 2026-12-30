@@ -31,9 +31,9 @@ APPL "Qed" C:\TOOLS\QED\QED.APP "" 1 "*.txt,*.inf,*.cnf,*.log,*.cfg,*.ini" "" ""
 AOPT 0 0 0 0 0 0 0 0 0 0
 APPL "Hypview" C:\TOOLS\HYPVIEW\HYP_VIEW.APP "" 1 "*.hyp" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0
-APPL "FalcAMP" D:\apps\audio\falcamp\famp.prg "" 1 "*.mid,*.mod,*.xm,*.s3m,*.it,*.vgz,*.mp3" "" "" 0 1 0 1 0 0 0 0 0 1 0
+APPL "FalcAMP" C:\TOOLS\AUDIO\FALCAMP\FAMP.PRG "" 1 "*.mid,*.mod,*.xm,*.s3m,*.it,*.vgz,*.mp3" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0
-APPL "Sndplay" D:\apps\audio\sndplay\snd_play.prg "" 1 "*.snd" "" "" 0 1 0 1 0 0 0 0 0 1 0
+APPL "Sndplay" C:\TOOLS\AUDIO\SNDPLAY\SND_PLAY.PRG "" 1 "*.snd" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0
 WIXY 0 2632 598 4156 4273
 WIXY 1 4343 1139 2953 5897
