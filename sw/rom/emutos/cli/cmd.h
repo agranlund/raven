@@ -216,6 +216,7 @@ extern char *environment;              /* from cmdasm.S */
  */
 /* cmdmain.c */
 int valid_res(WORD res);
+void getenv(char **ppath, const char *psrch);
 
 /* cmdedit.c */
 WORD init_cmdedit(void);

@@ -56,7 +56,6 @@ PRIVATE void create_redir(const char *name);
 PRIVATE WORD execute(WORD argc,char **argv,char *redir);
 PRIVATE WORD get_nflops(void);
 PRIVATE void strip_quotes(int argc,char **argv);
-PRIVATE void getenv(char **ppath, const char *psrch);
 
 int cmdmain(void);      /* called only from cmdasm.S */
 
@@ -229,7 +228,7 @@ int i;
  *  Note:  the implementation is the same as that of the AES sh_envrn
  *         which we can't use because EmuCON is not a GEM app.
  */
-PRIVATE void getenv(char **ppath, const char *psrch)
+void getenv(char **ppath, const char *psrch)
 {
     /* The implementation is the same as that of the AES sh_envrn */
     char *p;

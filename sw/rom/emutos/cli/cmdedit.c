@@ -130,10 +130,20 @@ char *p;
 void init_screen(void)
 {
 ULONG n;
+char *p;
+WORD v;
 
     n = getwh();                    /* get max cell number for x and y */
     screen_cols = HIWORD(n) + 1;
     screen_rows = LOWORD(n) + 1;
+
+    getenv(&p,"COLUMNS=");
+    if (p && ((v = getword(p)) > 0))
+        screen_cols = v;
+    getenv(&p,"LINES=");
+    if (p && ((v = getword(p)) > 0))
+        screen_rows = v;
+
     linesize = screen_cols + 1 - 3; /* allow for trailing NUL and prompt */
     if (linesize > MAX_LINE_SIZE)
         linesize = MAX_LINE_SIZE;
