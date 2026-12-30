@@ -21,6 +21,7 @@ ifeq ($(cross),y)
 	PFLAGS		:= m68k-atari-mint-flags
 	PCMAKE		:= $(PCROOT)/pcmake
 	GEN    	    := $(PCROOT)/m68k-atari-tos-devpac-gen
+	export TOS_ROOT_PATH := $(abspath $(PCROOT)/..)
 else
 	PCC			:= $(PCROOT)/pcc.ttp
 	PASM		:= $(PCROOT)/pasm.ttp
