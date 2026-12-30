@@ -57,6 +57,9 @@ copy("setenv.txt")
 src("setfl200.zip")
 copy("setfl200/*", "c:/tools/setflags/")
 
+src("sysinfo.zip")
+copy("sysinfo", "c:/tools/sysinfo")
+
 src("xcontrol.zip")
 copy("xcontrol", "c:/tools/")
 copy("xcontrol/uk/general6.cpx", "c:/cpx/")
