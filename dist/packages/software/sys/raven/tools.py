@@ -23,3 +23,7 @@ copy("uiptools/uip.txt")
 dst("c:/tools/ymodem")
 copy("ymodem/ymodem.tos")
 copy("ymodem/readme.txt")
+
+dst("c:/tools/terminal")
+copy("terminal/terminal.prg")
+copy("terminal/readme.txt")
