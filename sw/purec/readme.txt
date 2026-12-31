@@ -1,11 +1,7 @@
 
 Installing the pure-c environment
 
-Atari:
 make -C src
-
-Cross compilation on Mac/Linux:
-make -C src cross=y
 
 
 crosstos (c) Peter Persson:
