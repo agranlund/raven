@@ -35,8 +35,8 @@ SRCS = \
 # compilers
 #-----------------------------------------------
 
-#EVAL_CROSS := case `uname -s` in *MiNT*) echo no;; *) echo yes; esac
-#CROSS := $(shell $(EVAL_CROSS))
+EVAL_CROSS := case `uname -s` in *MiNT*) echo yes;; *) echo no; esac
+CROSS := $(shell $(EVAL_CROSS))
 
 ifeq ($(CROSS),yes)
 
@@ -44,14 +44,14 @@ ifeq ($(CROSS),yes)
 CROSSPREFIX=m68k-atari-mintelf-
 CPU=-m68020-60
 
-NATIVECC = gcc
 EXE_EXT=.ttp
+OBJDIR=obj.68k
 
 else
 
-NATIVECC = $(CC)
 CPU=
 EXE_EXT=
+OBJDIR=obj
 
 endif
 
@@ -68,14 +68,9 @@ CFLAGS=$(CPU) -O2 -Wall -Wstrict-prototypes -Wmissing-prototypes
 LDFLAGS=-s
 LD=$(CC)
 
-LEX=flex
-LEXFLAGS=-Pasm -Cem -8 
-
-PYTHON = /usr/bin/env python
-
 all: $(TARGETNAME)
 
-OBJS = $(SRCS:.c=.o)
+OBJS = $(addprefix $(OBJDIR)/, $(patsubst $(srcdir)/%,%,$(SRCS:.c=.o)))
 
 LIBS = -lm
 
@@ -90,6 +85,14 @@ Parser.c: $(srcdir)/Parser.y
 
 Lexer.c: $(srcdir)/Lexer.l
 	flex -Pasm -Cem -8 -o $@ $<
+
+$(OBJDIR)/%.o: $(srcdir)/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
+
+$(OBJDIR)/%.o: %.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
 
 $(TARGETNAME): $(OBJS) 
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
@@ -121,5 +124,6 @@ install:: $(TARGETNAME)
 
 
 clean::
-	$(RM) $(TARGETNAME) $(OBJS) Parser.c Parser.h Lexer.c *.lod *.p56 log.txt
+	$(RM) -r $(OBJDIR)
+	$(RM) $(TARGETNAME) Parser.c Parser.h Lexer.c *.lod *.p56 log.txt
 
