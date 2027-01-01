@@ -25,6 +25,7 @@
 int rvnova_makeinf(rvnova_menuinf_t* inf) {
 	memset((void*)inf, 0, sizeof(rvnova_menuinf_t));
     strcpy(inf->menuinf.gdosfile, "NVDI");
+	inf->menuinf.gdos 	= 1;
     inf->menuinf.output = 1;
 	inf->menuinf.guikey = 3;		/* gui disable unless keypress */
 	inf->menuinf.maccel = 0;
