@@ -1,0 +1,76 @@
+* Data file for XBoot
+* Copyright (C) 1990-1993 TEN Software Design - Tassilo Nitz
+
+#SET TOS-Safemode
+  #DATE 010126
+  #PRG
+  #ACC
+  #CPX
+    GENERAL6
+    SERIAL
+    WCOLORS
+    CLOCK
+#ENDSET
+
+#SET TOS
+  #DATE 020126
+  #PRG
+    FAT32
+    ISA_BIOS
+    RVSND
+    RVNOVA
+    NVDI
+  #ACC
+    NOVA_COL
+    XCONTROL
+    ST-GUIDE
+  #CPX
+    GENERAL6
+    SERIAL
+    WCOLORS
+    CLOCK
+#ENDSET
+
+#SET MiNT
+  #DATE 020126
+  #PRG
+    ISA_BIOS
+    RVNOVA
+    RVSND
+    MINT060
+    NVDI
+  #ACC
+    NOVA_COL
+    XCONTROL
+    MINTSETT
+    ST-GUIDE
+  #CPX
+    GENERAL6
+    SERIAL
+    WCOLORS
+    CLOCK
+    NETWORK
+#ENDSET
+
+#SET MagiC
+  #DATE 020126
+  #PRG
+    ISA_BIOS
+    RVNOVA
+    RVSND
+    MAGXBOOT
+    NVDI
+  #ACC
+    NOVA_COL
+    XCONTROL
+    ST-GUIDE
+  #CPX
+    GENERAL6
+    MAGXCONF
+    TSLICE
+    SERIAL
+    WCOLORS
+    NETWORK
+    CLOCK
+#ENDSET
+

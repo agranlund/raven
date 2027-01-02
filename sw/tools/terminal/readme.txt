@@ -2,7 +2,7 @@ Wrapper for launching default shell regardless of OS
 
 MiNT:  $TOSRUN -l
 Magic: $SHELL or c:\gemsys\gemdesk\mcmd.tos
-TOS:   $SHELL or c:\tools\emucon2\emucon2.tos
+TOS:   $SHELL or c:\tools\sys\emucon2\emucon2.tos
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

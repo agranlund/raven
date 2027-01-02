@@ -13,22 +13,11 @@ Installation:
 ---------------------------------------------------------------------------------
 1. Copy the folder structure to the root of Ravens boot drive.
 
-2. Copy to C:\AUTO
-   c:\nova\rvnova.prg
-   c:\raven\drivers\isa_bios.prg
-   c:\rvsnd\rvsnd.prg
+2. Prepare AUTO folder
 
-
-Optional: other useful AUTO programs:
- c:\tools\xboot32e\xboot.prg      : boot manager
- c:\gemsys\magic\magxboot.prg     : MagiC booter
- c:\mint\1-19-cur\mint060.prg     : MiNT booter
- c:\tools\fat32\fat32.prg         : FAT32 driver for singletasking TOS
- c:\tools\fpu_emu\fpemu.prg       : FPU emulator for 68060LC
-
-Note:
   The running order of some auto programs is important.
-  Use "c:\tools\autosort\autosort.prg" or xboot to sort them.
+  Use "c:\tools\disk\autosort\autosort.prg" to sort the _AUTO folder.
+  Then rename the folder to AUTO
 
   Example autorun order:
 	xboot.prg
@@ -37,8 +26,11 @@ Note:
 	nvdi.prg
 	isa_bios.prg
 	rvsnd.prg
-	mint.prg  <- if using MiNT
+	mint060.prg  <- if using MiNT
+    fat32.prg
 
+If you have a 68LC060 you may also want to use the software
+FPU emulator found in c:\tools\sys\fpu_emu
 
 
 
@@ -112,22 +104,23 @@ raven/mon           : raven monitor/debugger
 raven/resetnvm      : reset NVRAM
 
 tools/audio         : falcamp, sndplay, gsxbmix, etc..
-tools/autoexec      : autoexec with support for commandline parameters
-tools/autosort      : utility to set file order in auto folder
-tools/bmp2img       : convert 24bit bmp to 8bpp img, for Thing wallpapers
-tools/emucon2       : EmuTOS console as standalone application
-tools/fat32         : FAT32 driver for TOS
-tools/fpu_emu       : 68060 FPU emulator for 68LC060 users
-tools/fpupatch      : remove SFP-004 detection from PureC applications
-tools/parcp         : parallel port file transfer
-tools/setenv        : environment variables for TOS
-tools/setflags      : utility to set program flags
-tools/uip           : ethernet (ne2000) ftp server
-tools/xboot32e      : boot manager, patched for 060
-tools/xcontrol      : Atari control panel + general.cpx patched for 060
-tools/ymodem        : serial port file transfer
-cpx/serial.cpx      : Serial port control panel extension
+tools/comm/parcp    : parallel port file transfer
+tools/comm/uiptools : ethernet (ne2000) ftp server
+tools/comm/ymodem   : serial port file transfer
+tools/disk/autosort : utility to set file order in auto folder
+tools/disk/fat32    : FAT32 driver for TOS
+tools/img/bmp2img   : convert 24bit bmp to 8bpp img, for Thing wallpapers
+tools/sys/autoexec  : autoexec with support for commandline parameters
+tools/sys/emucon2   : EmuTOS console as standalone application
+tools/sys/fpu_emu   : 68060 FPU emulator for 68LC060 users
+tools/sys/fpupatch  : remove SFP-004 detection from PureC applications
+tools/sys/setenv    : environment variables for TOS
+tools/sys/setflags  : utility to set program flags
+tools/sys/xboot32e  : boot manager, patched for 060
+tools/sys/xcontrol  : Atari control panel + general.cpx patched for 060
 
+cpx/serial.cpx      : Serial port control panel extension
+cpx/network.cpx     : Network setup for MiNT + MagiC
 
 
 ---------------------------------------------------------------------------------
@@ -194,10 +187,17 @@ https://github.com/agranlund/raven
 fpupatch
 (c) 1993 Hartmut Pfitzinger
 
+Freemint
+https://github.com/freemint
+
 general.cpx
 (c) 1990-1993 Atari Corporation
 Patched for 68060 (c) 2003 Roger Burrows
 https://github.com/mikrosk/ct60tos
+
+Gluestik
+(c) Frank Naumann
+(c) Vassilis Papathanassiou
 
 GSXB Mixer
 (c) Odd Skancke
@@ -208,6 +208,15 @@ HypView
 (c) Gerhard Stoll
 (c) Odd Skancke
 https://github.com/freemint/freemint
+
+MagiC
+(c) Andreas Kromke
+https://github.com/th-otto/MagicMac
+https://github.com/agranlund/MagicMac
+
+MagXnet
+(c) Vassilis Papathanassiou
+http://users.otenet.gr/~papval/
 
 Mintsetter
 (c) Kellis / YesCrew
@@ -257,6 +266,11 @@ https://www.seimet.de/atari/de/
 
 sysinfo
 (c) Thorsten Bergner
+Freeware
+
+Sting 1.26
+(c) 1997 Peter Rottengatter
+(c) 1999 Ulf Ronald Andersson
 Freeware
 
 Thing 1.27

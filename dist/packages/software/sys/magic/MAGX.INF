@@ -170,15 +170,19 @@ drives=defg
 ; The environment transferred by BIOS will be used and transmitted
 ; by AES if, and only if, no #_ENV line has been specified.
 
-#_ENV HOME=C:\GEMSYS\HOME\
-#_ENV TEMP=C:\GEMSYS\TEMP\
-#_ENV TMP=C:\GEMSYS\TEMP\
-#_ENV TMPDIR=C:\GEMSYS\TEMP\
+#_ENV HOME=C:\HOME\
+#_ENV TEMP=C:\TEMP\
+#_ENV TMP=C:\TEMP\
+#_ENV TMPDIR=C:\TEMP\
 #_ENV PATH=C:\GEMSYS\MAGIC\BIN;C:\BIN\;C:\TOOLS\;C:\RAVEN\
 #_ENV PROMPT=$p$g
 #_ENV F1=qed
 #_ENV SDMASTER=C:\GEMSYS\GEMDESK\SHUTDOWN.PRG
-#_ENV THINGDIR=C:\THING\
+#_ENV STGUIDE=C:\ST-GUIDE.ACC
+
+#_ENV SLBPATH=C:\GEMSYS\MAGIC\XTENSION;C:\GEMSYS\SLB
+#_ENV LDGPATH=C:\GEMSYS\LDG\
+
 
 ; You can load arbitrarily many SharedLibraries. They are loaded
 ; on starting AES and will be released on termination of AES or change
@@ -307,7 +311,9 @@ drives=defg
 ; The Scrap-path ("Clipboard") should always indicate an existing
 ; directory, else it is undefined.
 
-#_SCP C:\GEMSYS\GEMSCRAP\               ; Scrap Directory
+#_SCP C:\CLIPBRD\               ; Scrap Directory
+#_ENV SCRAPDIR=C:\CLIPBRD\
+#_ENV CLIPBRD=C:\CLIPBRD\
 
 ; Here you can make specifications regarding the "file selector".
 ; First comes a flag - which at time is ignored and should
@@ -360,7 +366,11 @@ drives=defg
 ; Desktop or default shell are always started in graphics mode.
 
 ;#_SHL C:\KAOSDESK\KAOSDESK.PRG          ; Shell
-#_SHL C:\THING\THING.APP
+
+#_ENV AVSERVER=THING   
+#_ENV FONTSELECT=THING   
+#_ENV THINGDIR=C:\GEMSYS\THING\
+#_SHL C:\GEMSYS\THING\THING.APP
 
 ; The AES section finishes with the next section, thus, in general, with
 

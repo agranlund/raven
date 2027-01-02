@@ -15,28 +15,21 @@ run c:\mint\tools\toswin2\toswin2.app
 #
 #---------- Thing -----------
 #
-setenv THINGDIR   u:\c\thing
+setenv THINGDIR   u:\c\gemsys\thing
 setenv AVSERVER	  "THING   "
 setenv FONTSELECT "THING   "
-shell = c:\thing\thing.app
-#
-#---------- Thing 1.27 -----------
-#
-#setenv THINGDIR   u:\c\thing127.e\thing
-#setenv AVSERVER	  "THING   "
-#setenv FONTSELECT "THING   "
-#shell = c:\thing127.e\thing\thing.app
+shell = c:\gemsys\thing\thing.app
 #
 #---------- Jinnee ----------
 #
 #setenv AVSERVER   "JINNEE  "
 #setenv FONTSELECT "JINNEE  "
 #
-#shell = c:\jinnee\jinnee.app
+#shell = c:\gemsys\jinnee\jinnee.app
 #
 #--------- Teradesk ---------
 #
 #setenv AVSERVER   "DESKTOP "
 #setenv FONTSELECT "DESKTOP "
 #
-#shell = c:\mint\teradesk\desktop.prg
+#shell = c:\gemsys\teradesk\desktop.prg

@@ -38,4 +38,4 @@ copy("nova_coe.prg", "c:/nova_col.acc")
 
 src(".")
 copy("NOVA_COL.INF", "c:/")
-copy("STA_VDI.INF",  "c:/auto/")
+copy("STA_VDI.INF",  "c:/_auto/")

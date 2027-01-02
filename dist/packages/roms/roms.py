@@ -18,7 +18,7 @@ copy("rom_tos.bin")
 make("/sw/rom", "mon")
 copy("rom_mon.bin")
 
-dst("c:/tools/emucon2")
+dst("c:/tools/sys/emucon2")
 copy("emucon2.tos")
 copy("emutos/cli/readme.txt")
 

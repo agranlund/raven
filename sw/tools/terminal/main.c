@@ -27,7 +27,7 @@
 #include <mint/basepage.h>
 #include <aes.h>
 
-const char* def_tos   = "C:\\TOOLS\\EMUCON2\\EMUCON2.TOS";
+const char* def_tos   = "C:\\TOOLS\\SYS\\EMUCON2\\EMUCON2.TOS";
 const char* def_magic = "C:\\GEMSYS\\GEMDESK\\MCMD.TOS";
 
 int main(void) {

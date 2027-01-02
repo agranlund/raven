@@ -6,5 +6,5 @@
 + software/sys/magic
 + software/sys/loose
 + software/extra/**
-+ software/patches
++ software/final
 + final

@@ -2,24 +2,24 @@
 ;
 ; Schlafecke, Maus in diese Ecke und der Bildschirm wird dunkel
 ; im Beispiel R=right, B=bottom -> rechts unten
-; OFF bedeutet, da es keine Schlafecke gibt
+; OFF bedeutet, daï¿½ es keine Schlafecke gibt
 SLEEP = OFF
 ; Wachecke, Maus in diese Ecke und der Bildschirm bleib an
 ; im Beispiel L=left, T=top -> links oben
 ;NEVER-SLEEP = LT
-; Font-Cache kann bei Fontver„ndernden Programmen Probleme machen
+; Font-Cache kann bei Fontverï¿½ndernden Programmen Probleme machen
 ;FONTCACHE = NO
 ; Hier kann der Bildschirmfont ersetzt werden
-;s1:c:\gemsys\monaco08.fnt
-;s2:c:\gemsys\monaco09.fnt
-;s3:c:\gemsys\monaco10.fnt
+s1:c:\gemsys\monaco08.fnt
+s2:c:\gemsys\monaco09.fnt
+s3:c:\gemsys\monaco10.fnt
 ; Bei den mach32/64 Karten wird ein Hardwarecursor eingesetzt.
-; Dieser mu bei Bildschirmausgaben nicht, wie ein Softwarecursor
-; ausgeschaltet werden. OFF = Cusor l„t sich nicht auschalten,
-; ON = ATARI blich
+; Dieser muï¿½ bei Bildschirmausgaben nicht, wie ein Softwarecursor
+; ausgeschaltet werden. OFF = Cusor lï¿½ï¿½t sich nicht auschalten,
+; ON = ATARI ï¿½blich
 ;HW-MOUSE-OFF=OFF
-; Ab NOVA VDI 2.55 kann hier die Gr”e des sichtbaren Bildes in mm
-; eingetragen werden. Dies wird fr eine richtige Skalierung bei
-; Vektorfonts ben”tigt.
+; Ab NOVA VDI 2.55 kann hier die Grï¿½ï¿½e des sichtbaren Bildes in mm
+; eingetragen werden. Dies wird fï¿½r eine richtige Skalierung bei
+; Vektorfonts benï¿½tigt.
 ;SCREEN-X=319
 ;SCREEN-Y=242

@@ -11,13 +11,13 @@ USBW 0
 T2GM 0 0 0 300 7
 EXFI ""
 EXFO ""
-SCRP C:\GEMSYS\GEMSCRAP\
-KBD2 0 0 1 1 1 C:\THING\KOBOLD_2.PRG 0 0
+SCRP C:\CLIPBRD\
+KBD2 0 0 1 1 1 C:\GEMSYS\THING\KOBOLD_2.PRG 0 0
 OKBD 0
 NICE 1
 IDEX 0 1 3
-TOOL 0 "Terminal" "C:\TOOLS\TERMINAL\TERMINAL.PRG"
-TOOL 1 "QED" "C:\TOOLS\QED\QED.APP"
+TOOL 0 "Terminal" "C:\TOOLS\SYS\TERMINAL\TERMINAL.PRG"
+TOOL 1 "QED" "C:\TOOLS\TEXT\QED\QED.APP"
 TOOL 2 "" ""
 TOOL 3 "" ""
 TOOL 4 "" ""
@@ -27,9 +27,9 @@ TOOL 7 "" ""
 TOOL 8 "" ""
 TOOL 9 "" ""
 DFLT 1 0 1 1
-APPL "Qed" C:\TOOLS\QED\QED.APP "" 1 "*.txt,*.inf,*.cnf,*.log,*.cfg,*.ini" "" "" 0 1 0 1 0 0 0 0 0 1 0
+APPL "Qed" C:\TOOLS\TEXT\QED\QED.APP "" 1 "*.txt,*.inf,*.cnf,*.log,*.cfg,*.ini" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0
-APPL "Hypview" C:\TOOLS\HYPVIEW\HYP_VIEW.APP "" 1 "*.hyp" "" "" 0 1 0 1 0 0 0 0 0 1 0
+APPL "ST-Guide" C:\ST-GUIDE.ACC "" 1 "*.hyp" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0
 APPL "FalcAMP" C:\TOOLS\AUDIO\FALCAMP\FAMP.PRG "" 1 "*.mid,*.mod,*.xm,*.s3m,*.it,*.vgz,*.mp3" "" "" 0 1 0 1 0 0 0 0 0 1 0
 AOPT 0 0 0 0 0 0 0 0 0 0

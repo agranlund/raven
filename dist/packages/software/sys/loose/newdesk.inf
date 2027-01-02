@@ -22,5 +22,5 @@
 #P 03 FF 000 *.TTP@ @ @ 
 #F 03 04 000 *.TOS@ @ @ 
 #M 00 00 0B FF C SYSTEM@ @ 
-#M 01 00 0B FF D DATA@ @ 
+#M 01 00 0B FF D WORK@ @ 
 #T 00 08 02 FF   TRASH@ @ 

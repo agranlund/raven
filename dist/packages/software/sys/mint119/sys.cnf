@@ -4,8 +4,8 @@ setenv HOSTNAME raven
 setenv USERNAME root
 
 setenv PATH  /sbin;/bin;/usr/sbin;/usr/bin
-setenv HOME  ${BOOTDRIVE}:\gemsys\home\
-setenv TEMP  ${BOOTDRIVE}:\gemsys\temp\
+setenv HOME  ${BOOTDRIVE}:\home\
+setenv TEMP  ${BOOTDRIVE}:\temp\
 setenv SHELL /bin/bash
 
 alias R: u:/ram

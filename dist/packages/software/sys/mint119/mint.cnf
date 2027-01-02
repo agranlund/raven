@@ -316,7 +316,7 @@ include u:/${BOOTDRIVE}/mint/sys.cnf
 # automatically, if found nowhere else, so it is useless to
 # explicitly add this here.
 
-setenv SLBPATH /${BOOTDRIVE}/mint/slb;/${BOOTDRIVE}/gemsys/
+setenv SLBPATH u:/${BOOTDRIVE}/gemsys/slb
 
 # HOSTNAME, USERNAME, PATH, HOME, TEMP and SHELL are set in sys.cnf
 
@@ -325,13 +325,13 @@ setenv LOGNAME $USERNAME
 setenv TMP     $TEMP
 setenv TMPDIR  $TEMP
 
-# This line (with proper pathname) is obligatory, if you're
-# going to use Thing Desktop.
-#
-# Note that of you don't set the THINGDIR, the Thing desktop
-# will store all its files in your $HOME.
 
-#setenv THINGDIR u:/${BOOTDRIVE}/thing/
+# Other misc env vars
+
+setenv CLIPBRD  ${BOOTDRIVE}:\clipbrd\
+setenv SCRAPDIR ${BOOTDRIVE}:\clipbrd\
+setenv LDGPATH	${BOOTDRIVE}:\gemsys\ldg\
+
 
 #
 # ---------------------- EXECUTE PROGRAMS -------------------------
@@ -366,7 +366,7 @@ exec ${SYSDIR}060sp.prg
 
 # Start network
 
-include u:/${BOOTDRIVE}/mint/net.cnf
+include u:/${BOOTDRIVE}/mint/network.cnf
 
 # Load USB kernel module
 #exec ${SYSDIR}usb/loader.prg

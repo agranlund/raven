@@ -868,10 +868,10 @@ lang = en
 #####################################################################
 # helpserver (like N.AES config, first is the default)
 #
-#helpserver = HYP,ST-GUIDE,d:\help\st-guide.prg
+helpserver = HYP,ST-GUIDE,c:\st-guide.acc
 #helpserver = HTM,CAB,e:\www\cab.app
-helpserver = HYP,HYP_View,c:\system\hyp_view\hyp_view.app
-helpserver = HTM,HighWire,d:\internet\www\highwire\highwire.app
+#helpserver = HYP,HYP_View,c:\system\hyp_view\hyp_view.app
+#helpserver = HTM,HighWire,d:\internet\www\highwire\highwire.app
 
 #####################################################################
 # cancel = string,string

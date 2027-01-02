@@ -217,10 +217,10 @@ def _nocase(pattern):
     return "".join(f"[{c.lower()}{c.upper()}]" if c.isalpha() else c for c in pattern)
 
 
-def copy(pattern, to=None):
+def copy(pattern, to=None, required=True):
     base = ROOT if pattern.startswith("/") else _src
     matches = sorted(glob.glob(str(base) + "/" + _nocase(pattern.lstrip("/"))))
-    if not matches:
+    if not matches and required:
         raise BuildError(f"copy: nothing matches '{pattern}' in {base}")
     for m in matches:
         m = Path(m)
@@ -301,8 +301,8 @@ def eol(pattern, skip=()):
                 log(f"  eol   {f.relative_to(OUT)}")
 
 
-# hex bytes, ?? = ignore
-def patch(path, find, replace, required=True, desc=""):
+# hex bytes, ?? = ignore. count = exact number of hits expected (all files combined)
+def patch(path, find, replace, required=True, desc="", count=None):
     def hexpat(s):
         s = "".join(s.split())
         return [None if s[i:i + 2] == "??" else int(s[i:i + 2], 16) for i in range(0, len(s), 2)]
@@ -312,6 +312,7 @@ def patch(path, find, replace, required=True, desc=""):
         raise BuildError(f"patch: find and replace differ in length")
     rx = re.compile(b"".join(b"." if x is None else re.escape(bytes([x])) for x in a), re.DOTALL)
     hits = 0
+    todo = []
     for m in sorted(glob.glob(str(_out(path, _dst)), recursive=True)):
         m = Path(m)
         for f in ([m] if m.is_file() else sorted(m.rglob("*"))):
@@ -319,14 +320,18 @@ def patch(path, find, replace, required=True, desc=""):
                 continue
             data = bytearray(f.read_bytes())
             found = [x.start() for x in rx.finditer(data)]
-            for i in found:
-                for k, x in enumerate(b):
-                    if x is not None:
-                        data[i + k] = x
-                log(f"  patch {f.relative_to(OUT)} at {i:08x}" + (f" ({desc})" if desc else ""))
             if found:
-                f.write_bytes(data)
+                todo.append((f, data, found))
                 hits += len(found)
+    if count is not None and hits != count:
+        raise BuildError(f"patch: {path}" + (f" ({desc})" if desc else "") + f" expected {count} hits, found {hits}")
+    for f, data, found in todo:
+        for i in found:
+            for k, x in enumerate(b):
+                if x is not None:
+                    data[i + k] = x
+            log(f"  patch {f.relative_to(OUT)} at {i:08x}" + (f" ({desc})" if desc else ""))
+        f.write_bytes(data)
     if required and not hits:
         raise BuildError(f"patch: pattern not found in {path}")
 
@@ -516,26 +521,11 @@ IMAGE_TYPE = "pc"
 # several folders can be merged, ex: "cd" = drive_c + drive_d
 IMAGE_PARTS = [
     ("c",  500, "fat16", "SYSTEM"),
-    ("d", 3000, "fat32", "DATA"),
+    ("d", 3000, "fat32", "WORK"),
 ]
 
-# image only files, written in order
-IMAGE_FILES = [
-	# auto programs
-	("c:/tools/xboot32e/xboot.prg", "c:/auto/"),		# xboot
-	("c:/gemsys/magic/magxboot.prg", "c:/auto/"),		# magic
-	("c:/nova/rvnova.prg", "c:/auto/"),					# rvnova
-	("c:/raven/drivers/isa_bios.prg", "c:/auto/"),		# isa_bios
-	("c:/rvsnd/rvsnd.prg", "c:/auto/"),					# rvsnd
-	("c:/mint/1-19-cur/mint060.prg", "c:/auto/"),		# mint
-	("c:/tools/fat32/fat32.prg", "c:/auto/"),			# fat32
-
-	# sta_vdi with monaco fonts active
-	("/dist/packages/image/sta_vdi.inf", "c:/auto/"),
-
-	# other files
-	("/dist/packages/image/xboot", "c:/"),
-]
+# _auto is auto on the image, these first in this order, then the rest
+AUTO_ORDER = PKGDIR / "software" / "auto_order.txt"
 
 def make_image(name):
     if IMAGE_TYPE not in ("pc", "atari"):
@@ -544,7 +534,6 @@ def make_image(name):
         raise BuildError("image: max 4 partitions")
     img = HERE / (name + ".img")
     os.environ["MTOOLS_SKIP_CHECK"] = "1"
-    files = image_files()
 
     root = bytearray(512)
     parts = []
@@ -594,16 +583,14 @@ def make_image(name):
             root = OUT / ("drive_" + d)
             if root.exists():
                 image_stage(root, stage)
-        for f, d, part, rel in files:
-            if part == drive and (stage / rel).exists():
-                if (stage / rel).is_dir():
-                    raise BuildError(f"image: {d}:/{rel} is a folder on the image")
-                (stage / rel).unlink()
-                log(f"  repl  {d}:/{rel}")
-        items = sorted(stage.iterdir())
+        auto = stage / "auto"
+        if (stage / "_auto").exists():
+            (stage / "_auto").rename(auto)
+        if auto.exists():
+            image_write_auto(at, auto)
+        items = sorted(i for i in stage.iterdir() if i != auto)
         if items:
             run("mcopy", "-Q", "-s", "-m", "-i", at, *items, "::/")
-        image_write_files(at, drive, stage, files)
 
     if IMAGE_TYPE == "atari":
         image_swap(img)
@@ -645,49 +632,15 @@ def image_swap(img):
             f.seek(pos)
 
 
-# (file, letter, partition, path), folders expanded, replaces files already on the drive
-def image_files():
-    files = []
-    seen = set()
-    for src, to in IMAGE_FILES:
-        f = _out(src, None) if src[1:2] == ":" else ROOT / src.lstrip("/")
-        if not f.exists():
-            raise BuildError(f"image: {src} does not exist")
-        if to[1:2] != ":":
-            raise BuildError(f"image: {to} has no drive")
-        d = to[0].lower()
-        part = next((p[0] for p in IMAGE_PARTS if d in p[0]), None)
-        if part is None:
-            raise BuildError(f"image: no partition holds {d}:")
-        if to.endswith("/"):
-            to += f.name
-        to = to[2:].strip("/").lower()
-        if f.is_dir():
-            sub = [s for s in sorted(f.rglob("*")) if s.is_file() and not any(_isjunk(n) for n in s.relative_to(f).parts)]
-            pairs = [(s, to + "/" + s.relative_to(f).as_posix().lower()) for s in sub]
-        else:
-            pairs = [(f, to)]
-        for s, rel in pairs:
-            if (part, rel) in seen:
-                raise BuildError(f"image: {d}:/{rel} is listed twice")
-            seen.add((part, rel))
-            files.append((s, d, part, rel))
-    return files
-
-
-def image_write_files(at, drive, stage, files):
-    made = set()
-    for f, d, part, rel in files:
-        if part != drive:
-            continue
-        parts = rel.split("/")
-        for i in range(1, len(parts)):
-            sub = "/".join(parts[:i])
-            if sub not in made and not (stage / sub).is_dir():
-                run("mmd", "-i", at, "::/" + sub)
-            made.add(sub)
-        run("mcopy", "-Q", "-m", "-i", at, f, "::/" + rel)
-        log(f"  file  {d}:/{rel}")
+def image_write_auto(at, auto):
+    names = dict.fromkeys(n.strip().lower() for n in AUTO_ORDER.read_text().splitlines())
+    first = [auto / n for n in names if n and not n.startswith("#") and (auto / n).exists()]
+    items = first + [i for i in sorted(auto.iterdir()) if i not in first]
+    run("mmd", "-i", at, "::/auto")
+    if items:
+        run("mcopy", "-Q", "-s", "-m", "-i", at, *items, "::/auto/")
+    for i in items:
+        log(f"  auto  {i.name}")
 
 
 def main():
