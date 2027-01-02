@@ -1,0 +1,7 @@
+Id: 'NETW'
+Version: 0x0100
+IconText: 'NETWORK'
+Icon: 00 00 00 00 3f f0 3f f0 20 10 20 10 2f d0 2f d0 28 50 28 50 28 50 28 50 2f d0 2f d0 20 10 20 10 3f f0 3f f0 07 80 07 80 1f e0 1f e0 01 80 01 80 01 80 01 80 01 80 01 80 01 ff ff 80 00 01 80 00 00 01 80 00 00 01 80 00 00 3f fc 00 00 20 04 00 00 2f f4 00 00 20 04 00 00 3f fc 00 00 00 00 00
+IconColor: 0x7000
+Title: 'Network'
+TitleColor: 0x1180

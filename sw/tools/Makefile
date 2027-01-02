@@ -10,6 +10,7 @@ FOLDERS = \
 	fpu_emu \
 	fpu_off \
 	mon \
+	network.cpx \
 	patch_xc \
 	resetnvm \
 	serial.cpx \
