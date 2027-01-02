@@ -2,20 +2,24 @@ Raven 68060
 Hardware and software binary release
 
 xxxxxx:
-  rom:   	built-in IDE driver, supports BE and LE interfaces.
-  rom:   	added rom with TOS4 instead of EmuTOS
-  tos4:  	added support for big dos partitions
-  isa_bios: better default isa_bios.inf
-  rvsnd: 	better default rvsnd.inf
-  fat32: 	fix crash when running from auto folder in Atari TOS
-  fat32: 	fix directory listing bug
-  eneh:     fix bug with network card detection
-  mint:     added preconfigured mint setup
-  magic:    added preconfigured magic setup
-  thing:    added preconfigured thing desktop
-  gnuboy: 	added YM and SDL audio
-  falcamp:  added, with plugins for raven
-  sndplay:  added
- 
-  image:    added disk image of software distro
-			with preconfigured xboot sets, and auto folder
+  rom:   		built-in IDE driver, supports BE and LE interfaces.
+  rom:   		added rom with TOS4 instead of EmuTOS
+  tos4:  		added support for big dos partitions
+  isa_bios: 	better default isa_bios.inf
+  rvsnd: 		better default rvsnd.inf
+  fat32: 		fix crash when running from auto folder in Atari TOS
+  fat32: 		fix directory listing bug
+  eneh:     	fix bug with network card detection
+  network.cpx:	added network config tool (mint/magic)
+  mint:     	added preconfigured mint setup
+  magic:    	added preconfigured magic setup
+  thing:    	added preconfigured thing desktop
+  gnuboy: 		added YM and SDL audio
+  falcamp:  	added, with plugins for raven
+  sndplay:  	added
+
+  software:
+    the software folder in release zip is now a ready to run
+    small distribution with preconfigured tos, magic and mint
+
+    ready to burn disk image is also provided in release section
