@@ -53,7 +53,7 @@ copy("mint.cnf")
 copy("xaaes.cnf", "xaaes/")
 copy("toswin2.cfg", "c:/home/")
 copy("qed.cfg", "c:/tools/text/qed/")
-run("python3", "dist/packages/software/sys/mint119/nologo.py", "dist/out/drive_c/mint/1-19-cur/xaaes/xaaes.rsc")
+run("python3", "dist/packages/software/sys/mint119/nologo.py", "dist/out/software/drive_c/mint/1-19-cur/xaaes/xaaes.rsc")
 
 src("netconf.zip")
 copy("mint/sys/net/dhclient.ttp", "c:/mint/sys/bin/dhclient")

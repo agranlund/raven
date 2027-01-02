@@ -19,5 +19,5 @@ src("icons/acp_thng.zip")
 copy("*", "icons/")
 
 # default icon set
-#copy("/dist/out/drive_c/gemsys/thing/icons/neo/icons.*")
-copy("/dist/out/drive_c/gemsys/thing/icons/acp_thng/icons.*")
+#copy("/dist/out/software/drive_c/gemsys/thing/icons/neo/icons.*")
+copy("/dist/out/software/drive_c/gemsys/thing/icons/acp_thng/icons.*")

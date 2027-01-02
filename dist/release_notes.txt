@@ -1,7 +1,7 @@
 Raven 68060
 Hardware and software binary release
 
-xxxxxx:
+270102:
   rom:   		built-in IDE driver, supports BE and LE interfaces.
   rom:   		added rom with TOS4 instead of EmuTOS
   tos4:  		added support for big dos partitions

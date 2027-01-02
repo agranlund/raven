@@ -25,3 +25,5 @@ eol("*:/**/*.txt",  skip=["c:/mint"])
 eol("*:/**/*.md",   skip=["c:/mint"])
 eol("*:/**/readme", skip=["c:/mint"])
 eol("*:/**/copying", skip=["c:/mint"])
+
+#copy("raven.txt", "/software/", required=False)

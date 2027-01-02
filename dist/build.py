@@ -61,7 +61,7 @@ def _isjunk(name):
 # sources
 # -------------------------------------------------------------------
 
-# "c:/x" -> out/drive_c/x, "/x" -> repo root, anything else relative to the package script's folder
+# "c:/x" -> out/software/drive_c/x, "/x" -> repo root, anything else relative to the package script's folder
 def _in(path):
     if len(path) >= 2 and path[1] == ":":
         return _out(path, None)
@@ -186,12 +186,12 @@ def _unzip(zpath, name=None):
 # destination
 # -------------------------------------------------------------------
 
-# "c:/x" -> out/drive_c/x, "/x" -> out/x, anything else relative to base
+# "c:/x" -> out/software/drive_c/x, "/x" -> out/x, anything else relative to base
 # "*:/x" -> every drive, for the glob based patch/eol/delete
 def _out(path, base):
     p = path.lower()
     if len(p) >= 2 and p[1] == ":":
-        p = OUT / ("drive_" + p[0]) / p[2:].lstrip("/")
+        p = OUT / "software" / ("drive_" + p[0]) / p[2:].lstrip("/")
     elif p.startswith("/"):
         p = OUT / p[1:]
     elif base is None:
@@ -521,7 +521,7 @@ def publish(zname):
 #   "atari"  ahdi root sector, byteswapped as written through atari ide
 IMAGE_TYPE = "pc"
 
-# out/drive_<x> folders, mb, fat, label
+# out/software/drive_<x> folders, mb, fat, label
 # several folders can be merged, ex: "cd" = drive_c + drive_d
 IMAGE_PARTS = [
     ("c",  500, "fat16", "SYSTEM"),
@@ -584,7 +584,7 @@ def make_image(name):
             shutil.rmtree(stage)
         stage.mkdir(parents=True)
         for d in drive:
-            root = OUT / ("drive_" + d)
+            root = OUT / "software" / ("drive_" + d)
             if root.exists():
                 image_stage(root, stage)
         auto = stage / "auto"
