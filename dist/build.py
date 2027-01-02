@@ -504,8 +504,12 @@ def publish(zname):
     shutil.copy2(zname, OLD)
     subprocess.run(["gh", "release", "delete", tag, "--cleanup-tag", "-y"], cwd=ROOT)
     run("gh", "release", "create", tag, "--title", tag, "--notes-file", ROOT / "dist" / "release_notes.txt")
-    run("gh", "release", "upload", tag, zname, "--clobber")
-    log(f"published {zname.name} as {tag}")
+    files = [zname]
+    img = HERE / ("ravendisk_" + zname.stem.split("_")[1] + ".zip")
+    if img.exists():
+        files.append(img)
+    run("gh", "release", "upload", tag, *files, "--clobber")
+    log(f"published {', '.join(f.name for f in files)} as {tag}")
 
 
 # -------------------------------------------------------------------
